@@ -6,6 +6,10 @@ const R_MIN := 0.001
 const TOUCH_RADIUS := Base_component.TOUCH_RADIUS
 const I_EPS := 1e-6
 
+static var last_net_voltages: PackedFloat64Array = PackedFloat64Array()
+static var last_cable_nets: Dictionary = {}
+static var last_pin_nets: Dictionary = {}
+
 class Elem:
 	var a: int
 	var b: int
@@ -152,7 +156,8 @@ func _run(tree: SceneTree) -> Dictionary:
 			_:
 				continue
 		elems.append(e)
-
+	
+	
 	if elems.is_empty():
 		return problems
 
@@ -222,7 +227,22 @@ func _run(tree: SceneTree) -> Dictionary:
 		var net: int = net_index[root]
 		var powered := net_current[net] >= I_EPS
 		Base_component._set_cable_powered(cable, powered, absf(v[net] - v[ground_net]), net_current[net])
+	
+	last_net_voltages = v
+	last_cable_nets.clear()
+	for cable in cable_id.keys():
+		var root := _find(cable_id[cable])
+		if net_index.has(root):
+			last_cable_nets[cable] = net_index[root]
 
+	last_pin_nets.clear()
+	for comp in pin_id.keys():
+		var nets: Array[int] = []
+		for t in pin_id[comp]:
+			var root := _find(t)
+			nets.append(net_index.get(root, -1))
+		last_pin_nets[comp] = nets
+	
 	return problems
 
 func _check_limits(comp: Base_component, i: float, v: float) -> String:
@@ -318,3 +338,41 @@ func _points_touch(a: Array, b: Array) -> bool:
 			if p.distance_to(q) <= TOUCH_RADIUS:
 				return true
 	return false
+
+static func get_voltage_at_point(tree: SceneTree, global_pos: Vector2) -> Dictionary:
+	if last_net_voltages.is_empty():
+		return {"connected": false, "voltage": 0.0}
+
+	for comp in tree.get_nodes_in_group("circuit_components"):
+		if not is_instance_valid(comp) or not last_pin_nets.has(comp):
+			continue
+		var pins: Array[Vector2] = comp.get_pin_positions_global()
+		var nets: Array = last_pin_nets[comp]
+		for i in range(pins.size()):
+			if pins[i].distance_to(global_pos) <= TOUCH_RADIUS:
+				var net: int = nets[i]
+				if net >= 0 and net < last_net_voltages.size():
+					return {"connected": true, "voltage": last_net_voltages[net]}
+
+	for cable in tree.get_nodes_in_group("cables"):
+		if not is_instance_valid(cable) or not last_cable_nets.has(cable):
+			continue
+		var line := Base_component._get_line_from_cable(cable)
+		if not line or line.points.size() == 0:
+			continue
+		var hit := false
+		if line.points.size() == 1:
+			hit = line.to_global(line.points[0]).distance_to(global_pos) <= TOUCH_RADIUS
+		else:
+			for i in range(line.points.size() - 1):
+				var a := line.to_global(line.points[i])
+				var b := line.to_global(line.points[i + 1])
+				if Geometry2D.get_closest_point_to_segment(global_pos, a, b).distance_to(global_pos) <= TOUCH_RADIUS:
+					hit = true
+					break
+		if hit:
+			var net: int = last_cable_nets[cable]
+			if net >= 0 and net < last_net_voltages.size():
+				return {"connected": true, "voltage": last_net_voltages[net]}
+
+	return {"connected": false, "voltage": 0.0}

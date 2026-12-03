@@ -28,6 +28,7 @@
 [ext_resource type="Resource" uid="uid://bnnemtk0sevbb" path="res://ui/techtree/stages/inductor_tech.tres" id="25_br2v7"]
 [ext_resource type="Resource" uid="uid://b00cxag4hk01j" path="res://ui/techtree/stages/electrolytic_tech.tres" id="25_rkf1o"]
 [ext_resource type="PackedScene" uid="uid://cugnumlqoxjfc" path="res://ui/pause_menu.tscn" id="28_c44sx"]
+[ext_resource type="PackedScene" uid="uid://0g65vac3fqhv" path="res://mainSystems/multimeter.tscn" id="29_k48q6"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ofb81"]
 bg_color = Color(0, 0.7176471, 0.35686275, 1)
@@ -667,9 +668,24 @@ offset_bottom = 961.0
 tech_data = ExtResource("25_rkf1o")
 
 [node name="PauseMenu" parent="Control" unique_id=1280827132 instance=ExtResource("28_c44sx")]
+visible = false
 light_mask = 513
 visibility_layer = 513
 layout_mode = 1
+
+[node name="Multimeter" type="Control" parent="Control" unique_id=1428849306]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 43.0
+offset_top = -237.0
+offset_right = 157.0
+offset_bottom = -63.0
+grow_vertical = 0
+
+[node name="Multimeter" parent="Control/Multimeter" unique_id=959311229 instance=ExtResource("29_k48q6")]
+position = Vector2(57, 87)
 
 [connection signal="text_changed" from="Control/ComponentUI/SearchBar/LineEdit" to="Control/ComponentUI" method="_on_line_edit_text_changed"]
 [connection signal="item_selected" from="Control/ComponentUI/Filters/HBoxContainer/Sort" to="Control/ComponentUI" method="_on_sort_sort_selected"]
@@ -682,3 +698,4 @@ layout_mode = 1
 [connection signal="gui_input" from="Control/ToolUI/Erase" to="Control/ToolUI" method="_on_erase_gui_input"]
 [connection signal="gui_input" from="Control/ToolUI/line2" to="Control/ToolUI" method="_on_line2_gui_input"]
 [connection signal="pressed" from="Control/researchUI/research_main_button" to="Control/researchUI" method="_on_research_main_button_pressed"]
+[connection signal="gui_input" from="Control/Multimeter" to="Control/Multimeter/Multimeter" method="_on_multimeter_gui_input"]

@@ -1,0 +1,58 @@
+[gd_scene format=3 uid="uid://0g65vac3fqhv"]
+
+[ext_resource type="Script" uid="uid://chpadmuqj3vg3" path="res://mainSystems/multimeter.gd" id="1_43m6y"]
+[ext_resource type="Texture2D" uid="uid://bt07dal3bthaj" path="res://components/texture_v1.png" id="2_smvj1"]
+
+[sub_resource type="CompressedTexture2D" id="CompressedTexture2D_jom71"]
+load_path = "res://.godot/imported/texture_v1.png-bed6250a876e724a1f624cd4360a1bdb.ctex"
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_cijjb"]
+atlas = SubResource("CompressedTexture2D_jom71")
+region = Rect2(0, 36, 19, 29)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_3s2gr"]
+atlas = ExtResource("2_smvj1")
+region = Rect2(23, 50, 5, 15)
+
+[sub_resource type="CompressedTexture2D" id="CompressedTexture2D_yy5j5"]
+load_path = "res://.godot/imported/texture_v1.png-bed6250a876e724a1f624cd4360a1bdb.ctex"
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ghlxe"]
+atlas = SubResource("CompressedTexture2D_yy5j5")
+region = Rect2(29, 50, 5, 15)
+
+[node name="Multimeter" type="Node2D" unique_id=959311229]
+script = ExtResource("1_43m6y")
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=1855937710]
+scale = Vector2(6, 6)
+texture = SubResource("AtlasTexture_cijjb")
+
+[node name="RedProbe" type="Node2D" parent="." unique_id=12692035]
+
+[node name="Sprite2D" type="Sprite2D" parent="RedProbe" unique_id=1968446038]
+position = Vector2(0, 7)
+texture = SubResource("AtlasTexture_3s2gr")
+
+[node name="BlackProbe" type="Node2D" parent="." unique_id=916936563]
+
+[node name="Sprite2D" type="Sprite2D" parent="BlackProbe" unique_id=13532915]
+position = Vector2(0, 7)
+texture = SubResource("AtlasTexture_ghlxe")
+
+[node name="ReadoutLabel" type="Label" parent="." unique_id=2132310320]
+offset_left = -39.0
+offset_top = -69.0
+offset_right = 39.0
+offset_bottom = -27.0
+text = "00.00 V"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Control" type="Control" parent="." unique_id=1205492579]
+layout_mode = 3
+anchors_preset = 0
+offset_left = -33.0
+offset_top = -15.0
+offset_right = -21.0
+offset_bottom = -9.0

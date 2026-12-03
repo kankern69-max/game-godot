@@ -26,7 +26,7 @@ var layers: Dictionary = {}
 var layer_tweens: Dictionary = {}
 
 # drawing state
-enum DrawMode {FREE, LINE, ERASE, SELECT, EXTENDED_LINE}
+enum DrawMode {FREE, LINE, ERASE, SELECT, EXTENDED_LINE, MULTIMETER}
 var currentCable : Node2D = null
 var layingCable: bool = false
 var cableCounter: int = 0
@@ -316,6 +316,8 @@ func GlobalToolChange(tool_name: String) -> void:  # updates the active tool
 			currentMode = DrawMode.SELECT
 		"EXTENDEDLINE":
 			currentMode = DrawMode.EXTENDED_LINE
+		"MULTIMETER":
+			currentMode = DrawMode.MULTIMETER
 
 func _input(event: InputEvent) -> void:  # handles all mouse inputs
 	var click_position: Vector2
@@ -348,6 +350,9 @@ func _input(event: InputEvent) -> void:  # handles all mouse inputs
 	if currentMode == DrawMode.SELECT and event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 		click_position = to_local(get_global_mouse_position())
 		components = get_tree().get_nodes_in_group("circuit_components")
+		
+		if currentMode == DrawMode.MULTIMETER:
+			return
 		
 		for comp in components:
 			component = comp
