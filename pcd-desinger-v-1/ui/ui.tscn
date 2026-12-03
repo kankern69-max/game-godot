@@ -531,47 +531,50 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -55.0
-offset_top = -55.0
-offset_right = 55.0
-offset_bottom = 55.0
+offset_left = -254.99988
+offset_top = -54.99991
+offset_right = -144.99988
+offset_bottom = 55.000122
 grow_horizontal = 2
 grow_vertical = 2
 tech_data = ExtResource("13_os0ka")
 
 [node name="board_expansion_1" parent="Control/researchUI/researchPanel/techtree" unique_id=2088352564 instance=ExtResource("12_x7jpl")]
+visible = false
 layout_mode = 1
 anchors_preset = 4
 anchor_top = 0.5
 anchor_bottom = 0.5
-offset_left = 472.0
-offset_top = -55.0
-offset_right = 582.0
-offset_bottom = 55.0
+offset_left = 272.00012
+offset_top = -53.00003
+offset_right = 382.00012
+offset_bottom = 57.0
 grow_vertical = 2
 tech_data = ExtResource("17_74toj")
 
 [node name="board_expansion_2" parent="Control/researchUI/researchPanel/techtree" unique_id=854864770 instance=ExtResource("12_x7jpl")]
+visible = false
 layout_mode = 1
 anchors_preset = 4
 anchor_top = 0.5
 anchor_bottom = 0.5
-offset_left = 252.0
-offset_top = -55.0
-offset_right = 362.0
-offset_bottom = 55.0
+offset_left = 52.000122
+offset_top = -53.00003
+offset_right = 162.00012
+offset_bottom = 57.0
 grow_vertical = 2
 tech_data = ExtResource("18_co7pv")
 
 [node name="board_expansion_3" parent="Control/researchUI/researchPanel/techtree" unique_id=448032787 instance=ExtResource("12_x7jpl")]
+visible = false
 layout_mode = 1
 anchors_preset = 4
 anchor_top = 0.5
 anchor_bottom = 0.5
-offset_left = 32.0
-offset_top = -55.0
-offset_right = 142.0
-offset_bottom = 55.0
+offset_left = -167.99988
+offset_top = -53.00003
+offset_right = -57.999878
+offset_bottom = 57.0
 grow_vertical = 2
 tech_data = ExtResource("19_x7nxp")
 
@@ -582,10 +585,10 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -55.0
-offset_top = -275.0
-offset_right = 55.0
-offset_bottom = -165.0
+offset_left = -254.99988
+offset_top = -274.9999
+offset_right = -144.99988
+offset_bottom = -164.99991
 grow_horizontal = 2
 grow_vertical = 2
 tech_data = ExtResource("15_c3fg2")
@@ -595,10 +598,10 @@ layout_mode = 1
 anchors_preset = 4
 anchor_top = 0.5
 anchor_bottom = 0.5
-offset_left = 912.0
-offset_top = -55.0
-offset_right = 1022.0
-offset_bottom = 55.0
+offset_left = 712.0001
+offset_top = -54.99991
+offset_right = 822.0001
+offset_bottom = 55.000122
 grow_vertical = 2
 tech_data = ExtResource("16_3lbto")
 
@@ -607,19 +610,19 @@ layout_mode = 1
 anchors_preset = 4
 anchor_top = 0.5
 anchor_bottom = 0.5
-offset_left = 1132.0
-offset_top = -55.0
-offset_right = 1242.0
-offset_bottom = 55.0
+offset_left = 932.0001
+offset_top = -54.99991
+offset_right = 1042.0001
+offset_bottom = 55.000122
 grow_vertical = 2
 tech_data = ExtResource("17_bw7v0")
 
 [node name="diode_tech" parent="Control/researchUI/researchPanel/techtree" unique_id=1400845650 instance=ExtResource("12_x7jpl")]
 layout_mode = 0
-offset_left = 912.0
-offset_top = 191.0
-offset_right = 1022.0
-offset_bottom = 301.0
+offset_left = 712.0001
+offset_top = 191.00009
+offset_right = 822.0001
+offset_bottom = 301.0001
 tech_data = ExtResource("14_ju45i")
 
 [node name="transistor_tech" parent="Control/researchUI/researchPanel/techtree" unique_id=47782145 instance=ExtResource("12_x7jpl")]
@@ -636,35 +639,35 @@ layout_mode = 1
 anchors_preset = 4
 anchor_top = 0.5
 anchor_bottom = 0.5
-offset_left = 911.9999
-offset_top = -495.00006
-offset_right = 1021.9999
-offset_bottom = -385.00006
+offset_left = 712.0
+offset_top = -494.99997
+offset_right = 822.0
+offset_bottom = -384.99997
 grow_vertical = 2
 tech_data = ExtResource("16_mf2ns")
 
 [node name="capacitor_tech" parent="Control/researchUI/researchPanel/techtree" unique_id=1310601500 instance=ExtResource("12_x7jpl")]
 layout_mode = 0
-offset_left = 912.0
-offset_top = 631.0
-offset_right = 1022.0
-offset_bottom = 741.0
+offset_left = 712.0001
+offset_top = 631.00006
+offset_right = 822.0001
+offset_bottom = 741.00006
 tech_data = ExtResource("22_bw7v0")
 
 [node name="inductor_tech" parent="Control/researchUI/researchPanel/techtree" unique_id=330792713 instance=ExtResource("12_x7jpl")]
 layout_mode = 0
-offset_left = 692.0
-offset_top = 631.0
-offset_right = 802.0
-offset_bottom = 741.0
+offset_left = 492.00012
+offset_top = 631.00006
+offset_right = 602.0001
+offset_bottom = 741.00006
 tech_data = ExtResource("25_br2v7")
 
 [node name="electrolytic_tech" parent="Control/researchUI/researchPanel/techtree" unique_id=448003089 instance=ExtResource("12_x7jpl")]
 layout_mode = 0
-offset_left = 912.0
-offset_top = 851.0
-offset_right = 1022.0
-offset_bottom = 961.0
+offset_left = 712.0001
+offset_top = 851.00006
+offset_right = 822.0001
+offset_bottom = 961.00006
 tech_data = ExtResource("25_rkf1o")
 
 [node name="PauseMenu" parent="Control" unique_id=1280827132 instance=ExtResource("28_c44sx")]
