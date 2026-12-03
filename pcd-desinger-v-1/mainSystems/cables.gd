@@ -869,7 +869,7 @@ func findCableAt(target_position: Vector2) -> Node2D:  # locates cables near the
 			
 			if line and line.points.size() > 0:
 				if line.points.size() == 1:
-					if cable.to_global(line.points[0]).distance_to(global_target) < 12.0:
+					if cable.to_global(line.points[0]).distance_to(global_target) < 6.0:
 						return cable
 				
 				else:
@@ -878,7 +878,7 @@ func findCableAt(target_position: Vector2) -> Node2D:  # locates cables near the
 						segment_end = cable.to_global(line.points[i + 1])
 						closest_point = Geometry2D.get_closest_point_to_segment(global_target, segment_start, segment_end)
 						
-						if closest_point.distance_to(global_target) < 12.0:
+						if closest_point.distance_to(global_target) < 6.0:
 							return cable
 			
 			elif cable.position.distance_to(target_position) < 24.0:
@@ -903,7 +903,7 @@ func eraseCableAt(target_position: Vector2) -> void:  # deletes the cables on th
 			
 			if line and line.points.size() > 0:
 				if line.points.size() == 1:
-					if cable.to_global(line.points[0]).distance_to(global_target) < 12.0:
+					if cable.to_global(line.points[0]).distance_to(global_target) < 6.0:
 						is_match = true
 				
 				else:
@@ -912,7 +912,7 @@ func eraseCableAt(target_position: Vector2) -> void:  # deletes the cables on th
 						segment_end = cable.to_global(line.points[j + 1])
 						closest_point = Geometry2D.get_closest_point_to_segment(global_target, segment_start, segment_end)
 						
-						if closest_point.distance_to(global_target) < 12.0:
+						if closest_point.distance_to(global_target) < 6.0:
 							is_match = true
 							break
 			
