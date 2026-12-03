@@ -163,6 +163,10 @@ func _update_weights_for(key: String) -> void:  # does the weight calculations a
 	var segment_length: float
 	var steps: int
 	var sample_point: Vector2
+	var cursor_cell: Vector2i = _nearest_cell(snapToGrid(to_local(get_global_mouse_position())))
+	var start_point: Vector2i = Vector2i(-1, -1)
+	var end_point: Vector2i = Vector2i(-1, -1)
+	var waypoints: PackedVector2Array = PackedVector2Array()
 	
 	for edge in blocked_edges.values():
 		grid.connect_points(edge.x, edge.y, false)
@@ -175,6 +179,15 @@ func _update_weights_for(key: String) -> void:  # does the weight calculations a
 
 	for cable in SavedCables:
 		if is_instance_valid(cable) and _cable_layer(cable) == key:
+			if cable_waypoints_dict.has(cable):
+				waypoints = cable_waypoints_dict[cable] as PackedVector2Array
+			elif cable == editingCable and cableWayPoints.size() >= 2:
+				waypoints = cableWayPoints
+
+			if waypoints.size() >= 2:
+				start_point = _nearest_cell(to_local(waypoints[0]))
+				end_point = _nearest_cell(to_local(waypoints[waypoints.size() - 1]))
+
 			corners = cable_corners_dict.get(cable, null)
 			
 			if corners == null:
@@ -183,14 +196,16 @@ func _update_weights_for(key: String) -> void:  # does the weight calculations a
 			if corners != null:
 				for corner in (corners as PackedVector2Array):
 					var corner_cell = pos_to_grid_coords(to_local(corner))
-					if _is_cell_in_grid(corner_cell, columns, rows):
+					if _is_cell_in_grid(corner_cell, columns, rows) and corner_cell != start_point and corner_cell != end_point:
 						_set_cell_disabled(grid, corner_cell, true)
 			
 			line = _get_line2d(cable)
 			if line and line.points.size() > 0:
 				if line.points.size() == 1:
 					world_point = cable.to_global(line.points[0])
-					_set_cell_disabled(grid, _nearest_cell(to_local(world_point)), true)
+					var single_cell = _nearest_cell(to_local(world_point))
+					if single_cell != start_point and single_cell != end_point:
+						_set_cell_disabled(grid, single_cell, true)
 				
 				else:
 					for i in range(line.points.size() - 1):
@@ -201,7 +216,13 @@ func _update_weights_for(key: String) -> void:  # does the weight calculations a
 						
 						for s in range(steps + 1):
 							sample_point = segment_start.lerp(segment_end, float(s) / float(steps))
-							_set_cell_disabled(grid, _nearest_cell(to_local(sample_point)), true)
+							var cell = _nearest_cell(to_local(sample_point))
+							_set_cell_disabled(grid, cell, true)
+
+						if _is_cell_in_grid(start_point, columns, rows) and cursor_cell == start_point:
+							_set_cell_disabled(grid, start_point, false)
+						if _is_cell_in_grid(end_point, columns, rows) and cursor_cell == end_point:
+							_set_cell_disabled(grid, end_point, false)
 						
 						_block_crossing_diagonals(grid, blocked_edges, _nearest_cell(to_local(segment_start)), _nearest_cell(to_local(segment_end)))
 
@@ -444,6 +465,7 @@ func _input(event: InputEvent) -> void:  # handles all mouse inputs
 			save_changed_points(target_position)
 		
 		elif currentMode == DrawMode.FREE:
+			update_cable_weights()
 			path = remove_collinear_points(find_path(startPos, target_position))
 			
 			if path.is_empty():
