@@ -98,6 +98,7 @@ func _collect_state() -> Dictionary:
 func _reset_runtime_state() -> void:
 	Global.unlocked_components.clear()
 	Global.unlocked_techs.clear()
+	Global.unlock_default_techs()
 	
 
 func apply_pending_load() -> void:

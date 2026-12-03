@@ -72,7 +72,7 @@ func _update_reading() -> void:
 	var black_sample := CircuitSolver.get_voltage_at_point(get_tree(), black_pos)
 
 	if not red_sample["connected"] or not black_sample["connected"]:
-		readout_label.text = "OL (Open)"
+		readout_label.text = "0 V (Open)"
 		return
 
 	var delta_v: float = red_sample["voltage"] - black_sample["voltage"]

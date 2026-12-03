@@ -53,6 +53,9 @@ var unlocked_techs: Array[String] = []
 var unlocked_components: Array[String] = []
 
 func _ready():
+	unlock_default_techs()
+
+func unlock_default_techs() -> void:
 	var base_tech: TechNodeResource = preload("res://ui/techtree/stages/base_tech.tres")
 	unlock_tech(base_tech)
 
