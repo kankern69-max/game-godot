@@ -56,6 +56,7 @@ func load_game(slot: int = 0) -> void:
 	autosave_enabled = true
 	_reset_runtime_state()
 	Global.pending_load = data.get("state", {})
+	apply_pending_load()
 	get_tree().change_scene_to_file(GAME_SCENE)
 
 func recover(slot: int = 0) -> Dictionary:

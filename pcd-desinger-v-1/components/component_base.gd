@@ -14,6 +14,7 @@ var _is_being_held: bool = false
 var is_burnt: bool = false
 var _glow_overlay: Sprite2D = null
 var is_ghost: bool = false
+var rotation_steps: int = 0
 const TOUCH_RADIUS: float = 6.0 
 
 func _ready():
@@ -203,3 +204,9 @@ static func _set_cable_powered(cable: Node, powered: bool, v: float = 5.0, i: fl
 		cable.call("set_powered", powered)
 	if cable.has_method("update_visuals"):
 		cable.call("update_visuals")
+
+func rotate_component() -> void:
+	rotation_steps = (rotation_steps + 1) % 4
+	rotation = rotation_steps * (PI * 0.5)
+	if is_instance_valid(_glow_overlay):
+		_glow_overlay.rotation = 0

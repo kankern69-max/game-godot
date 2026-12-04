@@ -82,6 +82,7 @@ func _process(_delta: float) -> void:   # checks if a cable has a valid connecti
 		if is_instance_valid(cable) and cable.has_method("check_battery_connection"):
 			cable.check_battery_connection()
 
+
 func setup_astar_grid() -> void:   # just sets up the Astar pathfiding
 	blocked_edges_by_layer.clear()
 	
@@ -360,8 +361,6 @@ func _input(event: InputEvent) -> void:  # handles all mouse inputs
 				if component.contains_point(to_global(click_position)):
 					if component.has_method("toggle_state"):
 						component.toggle_state()
-						notify_circuit_update()
-						Base_component.update_all_circuits(get_tree())
 						return
 	
 	if currentMode == DrawMode.ERASE:

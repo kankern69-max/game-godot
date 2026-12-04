@@ -9,15 +9,18 @@ const halfStep: float = dotDistance * 0.5
 
 var placing: bool = false
 var erasing: bool = false
+var selecting: bool = false
 var ghost: Base_component = null
 var occupied: Dictionary = {}
 var placed_components: Array[Base_component] = []
+var current_rotation_steps: int = 0
 
 func _ready() -> void:
 	Global.toolChanged.connect(_on_tool_changed)
 
 func _on_tool_changed(toolName: String) -> void:
 	erasing = toolName == "ERASE"
+	selecting = toolName == "SELECT"
 	if toolName == "PLACE" and Global.selected_component:
 		_start_placing()
 	else:
@@ -28,6 +31,8 @@ func _start_placing() -> void:
 	ghost = component_scene.instantiate()
 	ghost.component_data = Global.selected_component
 	ghost.is_ghost = true
+	ghost.rotation_steps = current_rotation_steps
+	ghost.rotation = current_rotation_steps * (PI * 0.5)
 	ghost.modulate.a = 0.5
 	add_child(ghost)
 	placing = true
@@ -39,6 +44,19 @@ func _cancel_placing() -> void:
 	placing = false
 
 func _input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_R:
+		if placing and is_instance_valid(ghost):
+			current_rotation_steps = (current_rotation_steps + 1) % 4
+			ghost.rotation_steps = current_rotation_steps
+			ghost.rotation = current_rotation_steps * (PI * 0.5)
+			_update_ghost_position()
+		elif selecting:
+			var mousePos = to_local(get_global_mouse_position())
+			var cell = _to_cell(mousePos)
+			if occupied.has(cell):
+				_rotate_placed_component(occupied[cell])
+		return
+
 	if erasing:
 		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 			var mousePos = to_local(get_global_mouse_position())
@@ -57,6 +75,32 @@ func _input(event: InputEvent) -> void:
 		elif event.button_index == MOUSE_BUTTON_RIGHT:
 			Global.selected_component = null
 			Global.toolChanged.emit("FREE")
+
+func _rotate_placed_component(comp: Base_component) -> void:
+	if not is_instance_valid(comp):
+		return
+	
+	var old_steps: int = comp.rotation_steps
+	var new_steps: int = (old_steps + 1) % 4
+	var origin_cell := _to_cell(comp.position)
+	
+	var old_cells: Array[Vector2i] = []
+	for cell in occupied.keys().duplicate():
+		if occupied[cell] == comp:
+			old_cells.append(cell)
+			occupied.erase(cell)
+	
+	comp.rotation_steps = new_steps
+	var new_footprint := _get_footprint(comp)
+	
+	if _cell_free(origin_cell, new_footprint):
+		comp.rotation = new_steps * (PI * 0.5)
+		_mark_occupied(origin_cell, new_footprint, comp)
+		Base_component.update_all_circuits.call_deferred(get_tree())
+	else:
+		comp.rotation_steps = old_steps
+		for cell in old_cells:
+			occupied[cell] = comp
 
 func _update_ghost_position() -> void:
 	if not is_instance_valid(ghost):
@@ -84,6 +128,8 @@ func _try_place() -> void:
 	var comp: Base_component = component_scene.instantiate()
 	comp.component_data = Global.selected_component
 	comp.position = ghost.position
+	comp.rotation_steps = current_rotation_steps
+	comp.rotation = current_rotation_steps * (PI * 0.5)
 	
 	self.add_child(comp)
 	
@@ -91,6 +137,7 @@ func _try_place() -> void:
 	_mark_occupied(cell, _get_footprint(comp), comp)
 	
 	Global.componentPlaced.emit()
+	Base_component.update_all_circuits.call_deferred(get_tree())
 
 func remove_component(comp: Base_component) -> void:
 	if comp not in placed_components:
@@ -146,11 +193,16 @@ func _mark_occupied(originCell: Vector2i, footprint: Vector2i, comp: Base_compon
 		occupied[cell] = comp
 
 func _get_footprint(node: Node) -> Vector2i:
+	var fp := Vector2i.ONE
 	if is_instance_valid(node) and node.has_method("get_pin_footprint"):
-		return node.get_pin_footprint()
+		fp = node.get_pin_footprint()
 	elif is_instance_valid(node) and "component_data" in node and node.component_data:
 		if "pin_footprint" in node.component_data and node.component_data.pin_footprint != Vector2i.ZERO:
-			return node.component_data.pin_footprint
+			fp = node.component_data.pin_footprint
 		elif "footprint" in node.component_data:
-			return node.component_data.footprint
-	return Vector2i.ONE
+			fp = node.component_data.footprint
+			
+	var steps: int = node.get("rotation_steps") if "rotation_steps" in node else current_rotation_steps
+	if steps % 2 == 1:
+		return Vector2i(fp.y, fp.x)
+	return fp
