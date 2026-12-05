@@ -3,7 +3,7 @@ extends Node
 signal cableLayerChanged(layer_color: Color)
 signal toolChanged(toolName: String)
 signal componentPlaced
-
+signal theme_changed
 signal component_unlocked(component_id: String)
 signal tech_unlocked(tech_id: String)
 
@@ -48,6 +48,99 @@ const components_paths: Dictionary = {
 	"switch_toggle": preload("res://components/component_resources/Switches/Toggle Switch.tres")
 }
 
+const THEMES: Dictionary = {
+	"retro": {
+		"bg": Color(0.502, 0.502, 0.502),
+		"board": Color(0.0, 0.592, 0.0),
+		"board_border": Color(0.0, 0.334, 0.0),
+		"show_grid": true,
+		"grid": Color(0.0, 0.334, 0.0),
+		"dot": Color(0.073, 0.073, 0.073),
+		"panel": Color(0.753, 0.753, 0.753),
+		"panel_border": Color(0.25, 0.25, 0.25),
+		"btn": Color(0.86, 0.86, 0.86),
+		"btn_pressed": Color(0.60, 0.60, 0.60),
+		"btn_border": Color(0.22, 0.22, 0.22),
+		"font": Color(0.08, 0.08, 0.08),
+		"icon": Color(0.12, 0.12, 0.12),
+		"comp": Color(0.0, 0.718, 0.357),
+		"comp_border": Color(0.0, 0.35, 0.17),
+		"order": Color(0.897, 0.468, 0.0),
+		"order_border": Color(0.45, 0.22, 0.0),
+		"swatch_border": Color(0.753, 0.753, 0.753),
+		"menu_btn": Color(0.039, 0.220, 0.122),
+		"menu_btn_hover": Color(0.067, 0.322, 0.180),
+		"menu_btn_pressed": Color(0.024, 0.141, 0.075),
+		"menu_btn_border": Color(0.831, 0.686, 0.216),
+		"menu_btn_font": Color(0.95, 0.95, 0.95),
+		"border_width": 2,
+		"radius": 0,
+		"drawer_radius": 10,
+		"swatch_radius": 0,
+		"shadow": true,
+	},
+	"kicad_dark": {
+		"bg": Color(0.08, 0.085, 0.09),
+		"board": Color(0.13, 0.14, 0.15),
+		"board_border": Color(0.28, 0.30, 0.33),
+		"show_grid": false,
+		"grid": Color.TRANSPARENT,
+		"dot": Color(0.45, 0.48, 0.52),
+		"panel": Color(0.16, 0.17, 0.19, 0.96),
+		"panel_border": Color(0.30, 0.32, 0.36),
+		"btn": Color(0.22, 0.24, 0.27),
+		"btn_pressed": Color(0.12, 0.13, 0.15),
+		"btn_border": Color(0.34, 0.36, 0.40),
+		"font": Color(0.90, 0.91, 0.93),
+		"icon": Color(0.90, 0.91, 0.93),
+		"comp": Color(0.04, 0.56, 0.32, 0.98),
+		"comp_border": Color(0.14, 0.80, 0.48),
+		"order": Color(0.84, 0.36, 0.08, 0.98),
+		"order_border": Color(1.0, 0.56, 0.24),
+		"swatch_border": Color(0.30, 0.32, 0.36),
+		"menu_btn": Color(0.16, 0.17, 0.19),
+		"menu_btn_hover": Color(0.22, 0.24, 0.27),
+		"menu_btn_pressed": Color(0.11, 0.12, 0.14),
+		"menu_btn_border": Color(0.34, 0.36, 0.40),
+		"menu_btn_font": Color(0.90, 0.91, 0.93),
+		"border_width": 1,
+		"radius": 4,
+		"drawer_radius": 8,
+		"swatch_radius": 5,
+		"shadow": false,
+	},
+	"kicad_light": {
+		"bg": Color(0.91, 0.92, 0.94),
+		"board": Color(0.98, 0.985, 0.99),
+		"board_border": Color(0.68, 0.71, 0.76),
+		"show_grid": false,
+		"grid": Color.TRANSPARENT,
+		"dot": Color(0.58, 0.61, 0.66),
+		"panel": Color(0.94, 0.95, 0.96, 0.96),
+		"panel_border": Color(0.75, 0.78, 0.82),
+		"btn": Color(0.86, 0.88, 0.91),
+		"btn_pressed": Color(0.76, 0.79, 0.83),
+		"btn_border": Color(0.68, 0.71, 0.76),
+		"font": Color(0.12, 0.14, 0.17),
+		"icon": Color(0.15, 0.17, 0.20),
+		"comp": Color(0.05, 0.62, 0.35, 0.98),
+		"comp_border": Color(0.02, 0.42, 0.22),
+		"order": Color(0.90, 0.40, 0.06, 0.98),
+		"order_border": Color(0.64, 0.26, 0.02),
+		"swatch_border": Color(0.75, 0.78, 0.82),
+		"menu_btn": Color(0.96, 0.97, 0.98),
+		"menu_btn_hover": Color(0.88, 0.90, 0.93),
+		"menu_btn_pressed": Color(0.80, 0.83, 0.87),
+		"menu_btn_border": Color(0.68, 0.71, 0.76),
+		"menu_btn_font": Color(0.12, 0.14, 0.17),
+		"border_width": 1,
+		"radius": 4,
+		"drawer_radius": 8,
+		"swatch_radius": 5,
+		"shadow": false,
+	}
+}
+
 var unlocked_techs: Array[String] = []
 
 var unlocked_components: Array[String] = []
@@ -86,3 +179,32 @@ func unlock_tech(tech: TechNodeResource) -> bool:
 	tech_unlocked.emit(tech.id)
 	return true
 	
+
+var current_theme_name: String = "retro":
+	set(value):
+		if THEMES.has(value) and current_theme_name != value:
+			current_theme_name = value
+			theme_changed.emit()
+
+func get_active_theme() -> Dictionary:
+	return THEMES.get(current_theme_name, THEMES["retro"])
+
+func cycle_theme() -> void:
+	var keys := THEMES.keys()
+	var idx := (keys.find(current_theme_name) + 1) % keys.size()
+	current_theme_name = keys[idx]
+	Savegame.save_settings()
+
+func make_box(bg: Color, border: Color, border_w: int, radius: int, shadow: bool = false, margin: int = 0) -> StyleBoxFlat:
+	var box := StyleBoxFlat.new()
+	box.bg_color = bg
+	box.border_color = border
+	box.set_border_width_all(border_w)
+	box.set_corner_radius_all(radius)
+	if margin > 0:
+		box.set_content_margin_all(margin)
+	if shadow:
+		box.shadow_color = Color(0.15, 0.15, 0.15, 0.45)
+		box.shadow_size = 2
+		box.shadow_offset = Vector2(2, 2)
+	return box

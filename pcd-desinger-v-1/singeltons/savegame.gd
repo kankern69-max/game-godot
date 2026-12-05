@@ -3,6 +3,7 @@ extends Node
 const SAVE_DIR: String = "user://saves"
 const SAVE_PASS: String = "TismTeamMetZimZim"
 const GAME_SCENE: String = "res://mainSystems/game.tscn"
+const SETTINGS_PATH: String = "user://settings.cfg"
 
 const SLOT_COUNT: int = 5
 const AUTOSAVE_INTERVAL: float = 180.0
@@ -25,6 +26,7 @@ func _slot_key(slot: int) -> String:
 
 func _ready():
 	DirAccess.make_dir_recursive_absolute(SAVE_DIR)
+	load_settings()
 	refresh_slots()
 
 func save(slot: int = -1) -> void:
@@ -120,3 +122,16 @@ func start_new_game(slot: int) -> void:
 	Global.pending_load = {}
 	autosave_enabled = true
 	get_tree().change_scene_to_file(GAME_SCENE)
+
+func save_settings() -> void:
+	var cfg := ConfigFile.new()
+	cfg.load(SETTINGS_PATH)
+	cfg.set_value("display", "theme", Global.current_theme_name)
+	cfg.save(SETTINGS_PATH)
+
+func load_settings() -> void:
+	var cfg := ConfigFile.new()
+	if cfg.load(SETTINGS_PATH) == OK:
+		var saved_theme: String = cfg.get_value("display", "theme", "retro")
+		if Global.THEMES.has(saved_theme):
+			Global.current_theme_name = saved_theme

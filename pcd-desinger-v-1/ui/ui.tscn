@@ -30,6 +30,11 @@
 [ext_resource type="PackedScene" uid="uid://cugnumlqoxjfc" path="res://ui/pause_menu.tscn" id="28_c44sx"]
 [ext_resource type="PackedScene" uid="uid://0g65vac3fqhv" path="res://mainSystems/multimeter.tscn" id="29_k48q6"]
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_k48q6"]
+
+[sub_resource type="Theme" id="Theme_c74r5"]
+Panel/styles/panel = SubResource("StyleBoxFlat_k48q6")
+
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ofb81"]
 bg_color = Color(0, 0.7176471, 0.35686275, 1)
 corner_radius_top_right = 10
@@ -153,6 +158,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
+theme = SubResource("Theme_c74r5")
 
 [node name="ComponentUI" type="Panel" parent="Control" unique_id=1102487387]
 layout_mode = 1
@@ -383,103 +389,96 @@ layout_mode = 1
 anchors_preset = 4
 anchor_top = 0.5
 anchor_bottom = 0.5
+offset_left = 7.0
 offset_top = -115.0
-offset_right = 50.0
-offset_bottom = 115.0
+offset_right = 57.0
+offset_bottom = 85.0
 grow_vertical = 2
 script = ExtResource("2_ks8t7")
 
-[node name="line" type="Panel" parent="Control/ToolUI" unique_id=1763009447]
+[node name="VBoxContainer" type="VBoxContainer" parent="Control/ToolUI" unique_id=188852222]
+layout_mode = 0
+offset_left = 5.0
+offset_right = 45.0
+offset_bottom = 200.0
+alignment = 1
+
+[node name="line" type="Panel" parent="Control/ToolUI/VBoxContainer" unique_id=1763009447]
+visible = false
+custom_minimum_size = Vector2(40, 40)
+layout_mode = 2
+
+[node name="TextureRect" type="TextureRect" parent="Control/ToolUI/VBoxContainer/line" unique_id=344247662]
 layout_mode = 0
 offset_left = 5.0
 offset_top = 5.0
-offset_right = 45.0
-offset_bottom = 45.0
-
-[node name="TextureRect" type="TextureRect" parent="Control/ToolUI/line" unique_id=344247662]
-layout_mode = 0
-offset_left = 2.5
-offset_top = 2.5
-offset_right = 37.5
-offset_bottom = 37.5
+offset_right = 35.0
+offset_bottom = 35.0
 texture = ExtResource("6_bo1jx")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="freeDraw" type="Panel" parent="Control/ToolUI" unique_id=610588891]
+[node name="freeDraw" type="Panel" parent="Control/ToolUI/VBoxContainer" unique_id=610588891]
+custom_minimum_size = Vector2(40, 40)
+layout_mode = 2
+
+[node name="TextureRect" type="TextureRect" parent="Control/ToolUI/VBoxContainer/freeDraw" unique_id=1248520473]
 layout_mode = 0
 offset_left = 5.0
-offset_top = 50.0
-offset_right = 45.0
-offset_bottom = 90.0
-
-[node name="TextureRect" type="TextureRect" parent="Control/ToolUI/freeDraw" unique_id=1248520473]
-layout_mode = 0
-offset_left = 2.5
-offset_top = 2.5
-offset_right = 37.5
-offset_bottom = 37.5
+offset_top = 5.0
+offset_right = 35.0
+offset_bottom = 35.0
 texture = ExtResource("7_pa1oa")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="move" type="Panel" parent="Control/ToolUI" unique_id=1931273617]
+[node name="move" type="Panel" parent="Control/ToolUI/VBoxContainer" unique_id=1931273617]
+custom_minimum_size = Vector2(40, 40)
+layout_mode = 2
+
+[node name="TextureRect" type="TextureRect" parent="Control/ToolUI/VBoxContainer/move" unique_id=1141301753]
 layout_mode = 0
 offset_left = 5.0
-offset_top = 95.0
-offset_right = 45.0
-offset_bottom = 135.0
-
-[node name="TextureRect" type="TextureRect" parent="Control/ToolUI/move" unique_id=1141301753]
-layout_mode = 0
-offset_left = 2.5
-offset_top = 2.5
-offset_right = 37.5
-offset_bottom = 37.5
+offset_top = 5.0
+offset_right = 35.0
+offset_bottom = 35.0
 texture = ExtResource("8_pa1oa")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Erase" type="Panel" parent="Control/ToolUI" unique_id=922778371]
+[node name="Erase" type="Panel" parent="Control/ToolUI/VBoxContainer" unique_id=922778371]
+custom_minimum_size = Vector2(40, 40)
+layout_mode = 2
+
+[node name="TextureRect" type="TextureRect" parent="Control/ToolUI/VBoxContainer/Erase" unique_id=862595255]
 layout_mode = 0
 offset_left = 5.0
-offset_top = 140.0
-offset_right = 45.0
-offset_bottom = 180.0
-
-[node name="TextureRect" type="TextureRect" parent="Control/ToolUI/Erase" unique_id=862595255]
-layout_mode = 0
-offset_left = 2.5
-offset_top = 2.5
-offset_right = 37.5
-offset_bottom = 37.5
+offset_top = 5.0
+offset_right = 35.0
+offset_bottom = 35.0
 texture = ExtResource("7_gycre")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="line2" type="Panel" parent="Control/ToolUI" unique_id=606679520]
+[node name="line2" type="Panel" parent="Control/ToolUI/VBoxContainer" unique_id=606679520]
+custom_minimum_size = Vector2(40, 40)
+layout_mode = 2
+
+[node name="TextureRect" type="TextureRect" parent="Control/ToolUI/VBoxContainer/line2" unique_id=849562394]
 layout_mode = 0
 offset_left = 5.0
-offset_top = 185.0
-offset_right = 45.0
-offset_bottom = 225.0
-
-[node name="TextureRect" type="TextureRect" parent="Control/ToolUI/line2" unique_id=849562394]
-layout_mode = 0
-offset_left = 2.0
-offset_top = 2.0
-offset_right = 37.0
-offset_bottom = 37.0
+offset_top = 5.0
+offset_right = 35.0
+offset_bottom = 35.0
 texture = ExtResource("10_ay4pc")
 expand_mode = 1
 stretch_mode = 5
 
 [node name="color" type="Panel" parent="Control/ToolUI" unique_id=2071330432]
-layout_mode = 0
-offset_left = 15.0
-offset_top = -400.0
-offset_right = 85.0
-offset_bottom = -330.0
+layout_mode = 1
+offset_top = -418.0
+offset_right = 70.0
+offset_bottom = -348.0
 theme_override_styles/panel = SubResource("StyleBoxFlat_ay4pc")
 
 [node name="Label" type="Label" parent="Control/ToolUI/color" unique_id=273618382]
@@ -695,10 +694,10 @@ position = Vector2(57, 87)
 [connection signal="item_selected" from="Control/ComponentUI/Filters/HBoxContainer/Type" to="Control/ComponentUI" method="_on_type_type_selected"]
 [connection signal="gui_input" from="Control/ComponentUI/tab" to="Control/ComponentUI" method="_on_tab_gui_input"]
 [connection signal="gui_input" from="Control/OrderUI/tab" to="Control/OrderUI" method="_on_tab_gui_input"]
-[connection signal="gui_input" from="Control/ToolUI/line" to="Control/ToolUI" method="_on_line_gui_input"]
-[connection signal="gui_input" from="Control/ToolUI/freeDraw" to="Control/ToolUI" method="_on_free_draw_gui_input"]
-[connection signal="gui_input" from="Control/ToolUI/move" to="Control/ToolUI" method="_on_move_gui_input"]
-[connection signal="gui_input" from="Control/ToolUI/Erase" to="Control/ToolUI" method="_on_erase_gui_input"]
-[connection signal="gui_input" from="Control/ToolUI/line2" to="Control/ToolUI" method="_on_line2_gui_input"]
+[connection signal="gui_input" from="Control/ToolUI/VBoxContainer/line" to="Control/ToolUI" method="_on_line_gui_input"]
+[connection signal="gui_input" from="Control/ToolUI/VBoxContainer/freeDraw" to="Control/ToolUI" method="_on_free_draw_gui_input"]
+[connection signal="gui_input" from="Control/ToolUI/VBoxContainer/move" to="Control/ToolUI" method="_on_move_gui_input"]
+[connection signal="gui_input" from="Control/ToolUI/VBoxContainer/Erase" to="Control/ToolUI" method="_on_erase_gui_input"]
+[connection signal="gui_input" from="Control/ToolUI/VBoxContainer/line2" to="Control/ToolUI" method="_on_line2_gui_input"]
 [connection signal="pressed" from="Control/researchUI/research_main_button" to="Control/researchUI" method="_on_research_main_button_pressed"]
 [connection signal="gui_input" from="Control/Multimeter" to="Control/Multimeter/Multimeter" method="_on_multimeter_gui_input"]
