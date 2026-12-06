@@ -6,6 +6,8 @@ const atlas := preload("res://components/component_atlas.tres")
 @export var component_data: Component
 var voltage: float = 0.0
 var current: float = 0.0
+var stored_voltage: float = 0.0
+var stored_current: float = 0.0
 var power: float = 0.0
 var is_powered: bool = false
 var connected_components: Array[Base_component] = []
@@ -120,19 +122,19 @@ func update_visuals() -> void:
 			_glow_overlay.visible = false
 		return
 	if component_data and component_data.component_type == Component.type.switch:
-		if not is_closed:
-			sprite.modulate = Color(0.5, 0.5, 0.5)
-		else:
-			sprite.modulate = Color(1.0, 1.0, 1.0)
+		sprite.modulate = Color(1.0, 1.0, 1.0) if is_closed else Color(0.5, 0.5, 0.5)
+	elif component_data and component_data.component_type == Component.type.led:
+		var brightness: float = clampf(current / 0.010, 0.0, 1.0)
+		is_powered = brightness > 0.02
+		var body_shade: float = lerpf(0.45, 1.35, brightness)
+		sprite.modulate = Color(body_shade, body_shade, body_shade, 1.0)
+		if is_instance_valid(_glow_overlay):
+			_glow_overlay.visible = is_powered
+			var led_col: Color = component_data.color if ("color" in component_data) else Color.RED
+			_glow_overlay.modulate = Color(led_col.r * 1.5, led_col.g * 1.5, led_col.b * 1.5, brightness)
 	else:
 		sprite.self_modulate = Color(1.0, 1.0, 1.0)
 		sprite.modulate = Color(1.0, 1.0, 1.0)
-	if is_instance_valid(_glow_overlay):
-		if is_powered and component_data and "color" in component_data:
-			_glow_overlay.visible = true
-			_glow_overlay.self_modulate = (component_data.color as Color) * 2.5
-		else:
-			_glow_overlay.visible = false
 
 func contains_point(global_point: Vector2) -> bool:
 	if not component_data:
@@ -296,3 +298,44 @@ func _process(_delta: float) -> void:
 func _exit_tree() -> void:
 	if is_instance_valid(_designator_label):
 		_designator_label.queue_free()
+
+static func step_reactive_components(tree: SceneTree, dt: float) -> void:
+	var changed := false
+	for comp in tree.get_nodes_in_group("circuit_components"):
+		if not is_instance_valid(comp) or comp.is_ghost or not comp.component_data:
+			continue
+		var data = comp.component_data
+		
+		if data is Capacitor or data.component_type == Component.type.capacitor:
+			var c_farads: float = maxf(data.capacitance * 1e-9, 1e-12)
+			var sim_dt: float = dt * 25.0
+			var v_target: float = comp.voltage
+			var r_series: float = maxf(dt / c_farads, 50.0)
+			var i_cap: float = (v_target - comp.stored_voltage) / r_series
+			var next_v: float = comp.stored_voltage + (i_cap * sim_dt) / c_farads
+			
+			if absf(next_v - comp.stored_voltage) > 0.001:
+				comp.stored_voltage = next_v
+				comp.current = absf(i_cap)
+				comp.is_powered = absf(comp.stored_voltage) > 0.1
+				changed = true
+				
+			if data.get("polarized") == true and comp.stored_voltage < -0.5:
+				pass
+
+		elif data is Inductor or data.component_type == Component.type.inductor:
+			var l_henries: float = maxf(data.inductance * 1e-6, 1e-9)
+			var sim_dt: float = dt * 25.0
+			var r_dc: float = maxf(data.resistance, 1.0)
+			var i_target: float = comp.voltage / r_dc
+			var tau: float = maxf(l_henries / r_dc, 0.05)
+			var next_i: float = lerpf(comp.stored_current, i_target, clampf(sim_dt / tau, 0.0, 1.0))
+			
+			if absf(next_i - comp.stored_current) > 0.0005:
+				comp.stored_current = next_i
+				comp.current = absf(next_i)
+				comp.is_powered = comp.current > 0.01
+				changed = true
+
+	if changed:
+		Base_component.update_all_circuits(tree)

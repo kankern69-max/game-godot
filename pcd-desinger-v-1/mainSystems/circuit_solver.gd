@@ -10,6 +10,7 @@ static var last_net_voltages: PackedFloat64Array = PackedFloat64Array()
 static var last_cable_nets: Dictionary = {}
 static var last_pin_nets: Dictionary = {}
 static var schematic_pin_nets: Dictionary = {}
+static var last_dt: float = 1.0 / 60.0
 
 class Elem:
 	var a: int
@@ -142,17 +143,37 @@ func _run(tree: SceneTree) -> Dictionary:
 				e.g = 1.0 / maxf(bat.internal_resistance, 0.01)
 				if battery_minus_net == -1:
 					battery_minus_net = na
-			Component.type.diode, Component.type.led:
+			Component.type.diode:
 				var d := data as Diode
 				e.kind = "diode"
 				e.a = nb
 				e.b = na
 				e.v_src = d.forward_voltage
 				e.g = 1.0 / 5.0
+			Component.type.led:
+				var d := data as Diode
+				e.kind = "diode"
+				e.a = nb
+				e.b = na
+				e.v_src = d.forward_voltage * 0.65
+				e.g = 1.0 / 45.0
 			Component.type.resistor:
 				e.g = 1.0 / maxf((data as Resistor).resistance, R_MIN)
+			Component.type.capacitor:
+				var rb := _get_reactive_branch(comp, last_dt)
+				e.kind = "src"
+				e.a = nb
+				e.b = na
+				e.v_src = comp.stored_voltage
+				e.g = 1.0 / rb["r_eq"]
 			Component.type.inductor:
-				e.g = 1.0 / maxf((data as Inductor).resistance, R_MIN)
+				var rb := _get_reactive_branch(comp, last_dt)
+				e.kind = "src"
+				e.a = na
+				e.b = nb
+				var r_l: float = rb["r_l"]
+				e.v_src = -comp.stored_current * r_l
+				e.g = 1.0 / rb["r_eq"]
 			Component.type.switch:
 				if not comp.is_closed:
 					continue
@@ -172,8 +193,6 @@ func _run(tree: SceneTree) -> Dictionary:
 		ground_net = battery_minus_net
 	if ground_net == -1:
 		return problems
-
-	print("nets=", net_index.size(), " elems=", elems.size(), " ground=", ground_net)
 
 	var n := net_index.size()
 	var v := PackedFloat64Array()
@@ -208,7 +227,21 @@ func _run(tree: SceneTree) -> Dictionary:
 			"diode":
 				i = (vab - e.v_src) * e.g if e.on else 0.0
 		i = absf(i)
-		print(e.comp.component_data.component_name, "  V=", snappedf(vab, 0.001), "  I=", snappedf(i, 0.0001))
+		var c_type: int = e.comp.component_data.component_type
+		if c_type == Component.type.capacitor:
+			var rb := _get_reactive_branch(e.comp, last_dt)
+			var sim_dt: float = rb["sim_dt"]
+			var c_farads: float = rb["c_farads"]
+			var r_eq: float = rb["r_eq"]
+			var signed_i: float = (vab - e.v_src) * e.g
+			var r_thevenin: float = 120000.0 if absf(signed_i) < 1e-6 else clampf(absf((vab - e.v_src) / signed_i) + r_eq, 10.0, 120000.0)
+			var r_gameplay: float = 150000.0 if absf(signed_i) < 1e-6 else clampf(r_thevenin * 3000.0, 30000.0, 250000.0)
+			var v_target: float = 0.0 if absf(signed_i) < 1e-6 else (e.v_src + signed_i * r_thevenin)
+			var tau: float = maxf(r_gameplay * c_farads, sim_dt * 2.0)
+			var alpha: float = 1.0 - exp(-sim_dt / tau)
+			e.comp.stored_voltage = clampf(lerpf(e.comp.stored_voltage, v_target, alpha), -50.0, 50.0)
+			if e.comp.component_data.get("polarized") == true and e.comp.stored_voltage < -0.5:
+				problems[e.comp] = "reverse_polarity"
 		net_current[e.a] = maxf(net_current[e.a], i)
 		net_current[e.b] = maxf(net_current[e.b], i)
 
@@ -396,3 +429,43 @@ static func get_voltage_at_point(tree: SceneTree, global_pos: Vector2) -> Dictio
 				return {"connected": true, "voltage": last_net_voltages[net]}
 
 	return {"connected": false, "voltage": 0.0}
+
+static func _get_reactive_branch(comp: Base_component, dt: float) -> Dictionary:
+	var sim_dt: float = dt
+	var data = comp.component_data
+	if data is Capacitor or data.component_type == Component.type.capacitor:
+		var c_farads: float = maxf(data.capacitance * 1e-9, 1e-12)
+		var r_eq: float = 2.0
+		return {
+			"is_reactive": true,
+			"kind": "C",
+			"r_eq": r_eq,
+			"v_stored": comp.stored_voltage,
+			"c_farads": c_farads,
+			"sim_dt": sim_dt
+		}
+	elif data is Inductor or data.component_type == Component.type.inductor:
+		var l_henries: float = maxf(data.inductance * 1e-6, 1e-9)
+		var r_dc: float = maxf(data.resistance, 0.5)
+		var r_l: float = l_henries / sim_dt
+		var r_eq: float = clampf(r_l + r_dc, r_dc, 1e5)
+		return {
+			"is_reactive": true,
+			"kind": "L",
+			"r_eq": r_eq,
+			"r_l": minf(r_l, 1e5 - r_dc),
+			"i_stored": comp.stored_current,
+			"l_henries": l_henries,
+			"r_dc": r_dc,
+			"sim_dt": sim_dt
+		}
+	return { "is_reactive": false }
+
+static func step(tree: SceneTree, dt: float) -> void:
+	last_dt = clampf(dt, 0.001, 0.1)
+	for comp in tree.get_nodes_in_group("circuit_components"):
+		if is_instance_valid(comp) and not comp.is_ghost and comp.component_data:
+			var t: int = comp.component_data.component_type
+			if t == Component.type.capacitor or t == Component.type.inductor:
+				Base_component.update_all_circuits(tree)
+				return

@@ -7,7 +7,6 @@ func _input(event: InputEvent) -> void:
 func toggle_pause() -> void:
 	visible = !get_tree().paused
 	get_tree().paused = !get_tree().paused
-	print(get_tree().paused)
 
 
 func _on_resume_pressed():

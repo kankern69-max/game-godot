@@ -1361,3 +1361,8 @@ func _draw_schematic_junctions() -> void:
 					var closest := Geometry2D.get_closest_point_to_segment(endpoint, pts_b[k], pts_b[k + 1])
 					if closest.distance_to(endpoint) <= 2.0:
 						draw_circle(to_local(endpoint), 1.0, wire_color)
+
+func _physics_process(delta: float) -> void:
+	if Global.current_view == Global.ViewMode.PCB:
+		queue_redraw()
+	CircuitSolver.step(get_tree(), delta)
