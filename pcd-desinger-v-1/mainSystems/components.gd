@@ -9,7 +9,7 @@ const halfStep: float = dotDistance * 0.5
 
 var placing: bool = false
 var erasing: bool = false
-var selecting: bool = false
+var multimeter_active: bool = false
 var ghost: Base_component = null
 var pcb_occupied: Dictionary = {}
 var sch_occupied: Dictionary = {}
@@ -19,17 +19,41 @@ var occupied: Dictionary:
 var placed_components: Array[Base_component] = []
 var current_rotation_steps: int = 0
 
+var selected_component: Base_component = null
+var dragging_component: bool = false
+var drag_has_moved: bool = false
+var drag_start_mouse: Vector2 = Vector2.ZERO
+var drag_origin_pos: Vector2 = Vector2.ZERO
+var drag_origin_cell: Vector2i = Vector2i.ZERO
+var drag_old_cells: Array[Vector2i] = []
+
 
 func _ready() -> void:
+	add_to_group("components_manager")
 	Global.toolChanged.connect(_on_tool_changed)
+	Global.view_mode_changed.connect(func(_is_sch): queue_redraw())
+
 
 func _on_tool_changed(toolName: String) -> void:
 	erasing = toolName == "ERASE"
-	selecting = toolName == "SELECT"
+	multimeter_active = toolName == "MULTIMETER"
 	if toolName == "PLACE" and Global.selected_component:
+		select_component(null)
 		_start_placing()
 	else:
 		_cancel_placing()
+	queue_redraw()
+
+
+func select_component(comp: Base_component) -> void:
+	if selected_component == comp:
+		queue_redraw()
+		return
+	selected_component = comp
+	if is_instance_valid(selected_component):
+		get_tree().call_group("cables_manager", "clear_selected_cable")
+	queue_redraw()
+
 
 func _start_placing() -> void:
 	_cancel_placing()
@@ -42,11 +66,13 @@ func _start_placing() -> void:
 	add_child(ghost)
 	placing = true
 
+
 func _cancel_placing() -> void:
 	if ghost:
 		ghost.queue_free()
 		ghost = null
 	placing = false
+
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_R:
@@ -55,11 +81,32 @@ func _input(event: InputEvent) -> void:
 			ghost.rotation_steps = current_rotation_steps
 			ghost.rotation = current_rotation_steps * (PI * 0.5)
 			_update_ghost_position()
-		elif selecting:
-			var mousePos = to_local(get_global_mouse_position())
-			var cell = _to_cell(mousePos)
-			if occupied.has(cell):
-				_rotate_placed_component(occupied[cell])
+		elif is_instance_valid(selected_component):
+			_rotate_placed_component(selected_component)
+		else:
+			var hovered := _find_component_at(get_global_mouse_position())
+			if is_instance_valid(hovered):
+				_rotate_placed_component(hovered)
+		return
+
+	if event is InputEventKey and event.pressed and not event.echo and (event.keycode == KEY_DELETE or event.keycode == KEY_BACKSPACE):
+		if is_instance_valid(selected_component) and not placing:
+			var to_remove := selected_component
+			select_component(null)
+			remove_component(to_remove)
+			return
+
+	if placing:
+		if event is InputEventMouseMotion:
+			_update_ghost_position()
+		elif event is InputEventMouseButton and event.pressed:
+			if event.button_index == MOUSE_BUTTON_LEFT:
+				_try_place()
+				get_viewport().set_input_as_handled()
+			elif event.button_index == MOUSE_BUTTON_RIGHT:
+				Global.selected_component = null
+				Global.toolChanged.emit("FREE")
+				get_viewport().set_input_as_handled()
 		return
 
 	if erasing:
@@ -67,19 +114,104 @@ func _input(event: InputEvent) -> void:
 			var mousePos = to_local(get_global_mouse_position())
 			_erase_component_at(mousePos)
 		return
-	
-	if not placing:
+
+	if multimeter_active:
 		return
-	
-	if event is InputEventMouseMotion:
-		_update_ghost_position()
-	
-	elif event is InputEventMouseButton and event.pressed:
-		if event.button_index == MOUSE_BUTTON_LEFT:
-			_try_place()
-		elif event.button_index == MOUSE_BUTTON_RIGHT:
-			Global.selected_component = null
-			Global.toolChanged.emit("FREE")
+
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		var global_mouse := get_global_mouse_position()
+		if event.pressed:
+			var hit := _find_component_at(global_mouse)
+			if is_instance_valid(hit):
+				select_component(hit)
+				_begin_dragging_component(hit, to_local(global_mouse))
+			else:
+				select_component(null)
+		elif dragging_component:
+			_finish_dragging_component()
+
+	elif event is InputEventMouseMotion and dragging_component and is_instance_valid(selected_component):
+		var local_mouse := to_local(get_global_mouse_position())
+		if not drag_has_moved and local_mouse.distance_to(drag_start_mouse) >= 4.0:
+			drag_has_moved = true
+		if drag_has_moved:
+			var pinSize := _get_footprint(selected_component)
+			var snapped := _snap_to_grid(local_mouse, pinSize)
+			var target_cell := _to_cell(snapped)
+			if _cell_free(target_cell, pinSize):
+				selected_component.position = snapped
+				queue_redraw()
+
+
+func _begin_dragging_component(comp: Base_component, local_mouse: Vector2) -> void:
+	dragging_component = true
+	drag_has_moved = false
+	drag_start_mouse = local_mouse
+	drag_origin_pos = comp.position
+	drag_origin_cell = _to_cell(comp.position)
+	drag_old_cells.clear()
+	for cell in occupied.keys().duplicate():
+		if occupied[cell] == comp:
+			drag_old_cells.append(cell)
+			occupied.erase(cell)
+
+
+func _finish_dragging_component() -> void:
+	dragging_component = false
+	if not is_instance_valid(selected_component):
+		return
+
+	if not drag_has_moved:
+		for cell in drag_old_cells:
+			occupied[cell] = selected_component
+		if selected_component.has_method("toggle_state"):
+			selected_component.toggle_state()
+		queue_redraw()
+		return
+
+	var new_cell := _to_cell(selected_component.position)
+	var fp := _get_footprint(selected_component)
+	if _cell_free(new_cell, fp):
+		_mark_occupied(new_cell, fp, selected_component)
+		if Global.current_view == Global.ViewMode.SCHEMATIC:
+			selected_component.sch_position = selected_component.position
+		else:
+			selected_component.pcb_position = selected_component.position
+		Base_component.update_all_circuits.call_deferred(get_tree())
+		get_tree().call_group("cables_manager", "queue_redraw")
+	else:
+		selected_component.position = drag_origin_pos
+		for cell in drag_old_cells:
+			occupied[cell] = selected_component
+	queue_redraw()
+
+
+func _find_component_at(global_pos: Vector2) -> Base_component:
+	var local_pos := to_local(global_pos)
+	var cell := _to_cell(local_pos)
+	if occupied.has(cell) and is_instance_valid(occupied[cell]) and not occupied[cell].is_ghost:
+		return occupied[cell]
+
+	for i in range(placed_components.size() - 1, -1, -1):
+		var comp := placed_components[i]
+		if is_instance_valid(comp) and not comp.is_ghost and comp.contains_point(global_pos):
+			return comp
+	return null
+
+
+func _draw() -> void:
+	if not is_instance_valid(selected_component) or selected_component.is_queued_for_deletion() or selected_component.is_ghost:
+		return
+
+	var rect: Rect2 = selected_component.get_selection_rect_global()
+	var local_rect := Rect2(to_local(rect.position), rect.size)
+	var is_light_theme := Global.current_theme_name == "kicad_light" or Global.current_theme_name == "retro"
+	var outline_color := Color(0.0, 0.0, 0.0, 0.9) if is_light_theme else Color(1.0, 1.0, 1.0, 0.9)
+	var cam_zoom: float = maxf(get_viewport().get_canvas_transform().get_scale().x, 0.1)
+
+	draw_rect(local_rect, Color(outline_color.r, outline_color.g, outline_color.b, 0.08), true)
+	draw_rect(local_rect, outline_color, false, 1.0 / cam_zoom)
+
 
 func _rotate_placed_component(comp: Base_component) -> void:
 	if not is_instance_valid(comp):
@@ -101,12 +233,18 @@ func _rotate_placed_component(comp: Base_component) -> void:
 	if _cell_free(origin_cell, new_footprint):
 		comp.rotation = new_steps * (PI * 0.5)
 		_mark_occupied(origin_cell, new_footprint, comp)
+		if Global.current_view == Global.ViewMode.SCHEMATIC:
+			comp.sch_rotation_steps = new_steps
+		else:
+			comp.pcb_rotation_steps = new_steps
 		Base_component.update_all_circuits.call_deferred(get_tree())
 		get_tree().call_group("cables_manager", "queue_redraw")
+		queue_redraw()
 	else:
 		comp.rotation_steps = old_steps
 		for cell in old_cells:
 			occupied[cell] = comp
+
 
 func _update_ghost_position() -> void:
 	if not is_instance_valid(ghost):
@@ -121,6 +259,7 @@ func _update_ghost_position() -> void:
 		ghost.modulate = Color(1, 1, 1, 0.5)
 	else:
 		ghost.modulate = Color(1, 0.3, 0.3, 0.5)
+
 
 func _try_place() -> void:
 	if not is_instance_valid(ghost):
@@ -146,7 +285,10 @@ func _try_place() -> void:
 	Base_component.update_all_circuits.call_deferred(get_tree())
 	get_tree().call_group("cables_manager", "queue_redraw")
 
+
 func remove_component(comp: Base_component) -> void:
+	if comp == selected_component:
+		selected_component = null
 	if comp not in placed_components:
 		return
 	for cell in occupied.keys().duplicate():
@@ -157,6 +299,8 @@ func remove_component(comp: Base_component) -> void:
 	Global.componentPlaced.emit()
 	Base_component.update_all_circuits.call_deferred(get_tree())
 	get_tree().call_group("cables_manager", "queue_redraw")
+	queue_redraw()
+
 
 func _erase_component_at(pos: Vector2) -> void:
 	var localPos = pos - boardOffset
@@ -166,7 +310,8 @@ func _erase_component_at(pos: Vector2) -> void:
 	if occupied.has(cell):
 		remove_component(occupied[cell])
 
-func _snap_to_grid(pos: Vector2, footprint: Vector2i) -> Vector2:
+
+func _snap_to_grid(pos: Vector2, _footprint: Vector2i) -> Vector2:
 	var localPos = pos - boardOffset
 	var clamped_x = clampf(localPos.x, 0, boardSize.x)
 	var clamped_y = clampf(localPos.y, 0, boardSize.y)
@@ -174,9 +319,11 @@ func _snap_to_grid(pos: Vector2, footprint: Vector2i) -> Vector2:
 	var snapped_y = floor(clamped_y / dotDistance) * dotDistance + halfStep - 0.5
 	return boardOffset + Vector2(snapped_x, snapped_y)
 
+
 func _to_cell(worldPos: Vector2) -> Vector2i:
 	var localPos = worldPos - boardOffset
 	return Vector2i(int(localPos.x / dotDistance), int(localPos.y / dotDistance))
+
 
 func _footprint_cells(originCell: Vector2i, footprint: Vector2i) -> Array[Vector2i]:
 	var cells: Array[Vector2i] = []
@@ -190,15 +337,18 @@ func _footprint_cells(originCell: Vector2i, footprint: Vector2i) -> Array[Vector
 			cells.append(originCell + Vector2i(x, y))
 	return cells
 
+
 func _cell_free(originCell: Vector2i, footprint: Vector2i) -> bool:
 	for cell in _footprint_cells(originCell, footprint):
 		if occupied.has(cell):
 			return false
 	return true
 
+
 func _mark_occupied(originCell: Vector2i, footprint: Vector2i, comp: Base_component) -> void:
 	for cell in _footprint_cells(originCell, footprint):
 		occupied[cell] = comp
+
 
 func _get_footprint(node: Node) -> Vector2i:
 	var fp := Vector2i.ONE

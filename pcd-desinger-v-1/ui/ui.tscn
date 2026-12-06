@@ -8,8 +8,7 @@
 [ext_resource type="Texture2D" uid="uid://nmv1ysnygop0" path="res://ui/assets/buyers.png" id="5_br2v7"]
 [ext_resource type="Texture2D" uid="uid://yrtfkwabgdfc" path="res://ui/assets/slash-solid.png" id="6_bo1jx"]
 [ext_resource type="Texture2D" uid="uid://dkix88lyaytl4" path="res://ui/assets/eraser-solid.png" id="7_gycre"]
-[ext_resource type="Texture2D" uid="uid://8o8qcvyjplj6" path="res://ui/assets/stairs-solid.png" id="7_pa1oa"]
-[ext_resource type="Texture2D" uid="uid://dhfjni1dnp6j6" path="res://ui/assets/hand-pointer-solid.png" id="8_pa1oa"]
+[ext_resource type="Texture2D" uid="uid://b4eybgpqcdc23" path="res://ui/assets/up-down-left-right-solid.png" id="8_fgtw6"]
 [ext_resource type="Texture2D" uid="uid://2v7mbncj5s5g" path="res://ui/assets/aquarius-solid.png" id="10_ay4pc"]
 [ext_resource type="Script" uid="uid://bijfmw3ymdhkh" path="res://ui/techtree/research_ui.gd" id="11_bi8hs"]
 [ext_resource type="Script" uid="uid://bshojoe4tjq6b" path="res://ui/techtree/techtree.gd" id="12_ju45i"]
@@ -401,32 +400,17 @@ offset_right = 45.0
 offset_bottom = 200.0
 alignment = 1
 
-[node name="line" type="Panel" parent="Control/ToolUI/VBoxContainer" unique_id=1763009447]
-visible = false
+[node name="Trace" type="Panel" parent="Control/ToolUI/VBoxContainer" unique_id=610588891]
 custom_minimum_size = Vector2(40, 40)
 layout_mode = 2
 
-[node name="TextureRect" type="TextureRect" parent="Control/ToolUI/VBoxContainer/line" unique_id=344247662]
+[node name="TextureRect" type="TextureRect" parent="Control/ToolUI/VBoxContainer/Trace" unique_id=1248520473]
 layout_mode = 0
 offset_left = 5.0
 offset_top = 5.0
 offset_right = 35.0
 offset_bottom = 35.0
 texture = ExtResource("6_bo1jx")
-expand_mode = 1
-stretch_mode = 5
-
-[node name="freeDraw" type="Panel" parent="Control/ToolUI/VBoxContainer" unique_id=610588891]
-custom_minimum_size = Vector2(40, 40)
-layout_mode = 2
-
-[node name="TextureRect" type="TextureRect" parent="Control/ToolUI/VBoxContainer/freeDraw" unique_id=1248520473]
-layout_mode = 0
-offset_left = 5.0
-offset_top = 5.0
-offset_right = 35.0
-offset_bottom = 35.0
-texture = ExtResource("7_pa1oa")
 expand_mode = 1
 stretch_mode = 5
 
@@ -440,7 +424,7 @@ offset_left = 5.0
 offset_top = 5.0
 offset_right = 35.0
 offset_bottom = 35.0
-texture = ExtResource("8_pa1oa")
+texture = ExtResource("8_fgtw6")
 expand_mode = 1
 stretch_mode = 5
 
@@ -458,11 +442,11 @@ texture = ExtResource("7_gycre")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="line2" type="Panel" parent="Control/ToolUI/VBoxContainer" unique_id=606679520]
+[node name="Timing" type="Panel" parent="Control/ToolUI/VBoxContainer" unique_id=606679520]
 custom_minimum_size = Vector2(40, 40)
 layout_mode = 2
 
-[node name="TextureRect" type="TextureRect" parent="Control/ToolUI/VBoxContainer/line2" unique_id=849562394]
+[node name="TextureRect" type="TextureRect" parent="Control/ToolUI/VBoxContainer/Timing" unique_id=849562394]
 layout_mode = 0
 offset_left = 5.0
 offset_top = 5.0
@@ -671,10 +655,9 @@ position = Vector2(57, 87)
 [connection signal="item_selected" from="Control/ComponentUI/Filters/HBoxContainer/Type" to="Control/ComponentUI" method="_on_type_type_selected"]
 [connection signal="gui_input" from="Control/ComponentUI/tab" to="Control/ComponentUI" method="_on_tab_gui_input"]
 [connection signal="gui_input" from="Control/OrderUI/tab" to="Control/OrderUI" method="_on_tab_gui_input"]
-[connection signal="gui_input" from="Control/ToolUI/VBoxContainer/line" to="Control/ToolUI" method="_on_line_gui_input"]
-[connection signal="gui_input" from="Control/ToolUI/VBoxContainer/freeDraw" to="Control/ToolUI" method="_on_free_draw_gui_input"]
+[connection signal="gui_input" from="Control/ToolUI/VBoxContainer/Trace" to="Control/ToolUI" method="_on_free_draw_gui_input"]
 [connection signal="gui_input" from="Control/ToolUI/VBoxContainer/move" to="Control/ToolUI" method="_on_move_gui_input"]
 [connection signal="gui_input" from="Control/ToolUI/VBoxContainer/Erase" to="Control/ToolUI" method="_on_erase_gui_input"]
-[connection signal="gui_input" from="Control/ToolUI/VBoxContainer/line2" to="Control/ToolUI" method="_on_line2_gui_input"]
+[connection signal="gui_input" from="Control/ToolUI/VBoxContainer/Timing" to="Control/ToolUI" method="_on_line2_gui_input"]
 [connection signal="pressed" from="Control/researchUI/research_main_button" to="Control/researchUI" method="_on_research_main_button_pressed"]
 [connection signal="gui_input" from="Control/Multimeter" to="Control/Multimeter/Multimeter" method="_on_multimeter_gui_input"]

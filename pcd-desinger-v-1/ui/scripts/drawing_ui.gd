@@ -42,10 +42,6 @@ func refresh_swatch() -> void:
 		stylebox.bg_color = colors[current_color_index]
 		colorUI.add_theme_stylebox_override("panel", stylebox)
 
-func _on_line_gui_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
-		Global.toolChanged.emit("LINE")
-
 func _on_free_draw_gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 		Global.toolChanged.emit("FREE")

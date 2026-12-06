@@ -339,3 +339,23 @@ static func step_reactive_components(tree: SceneTree, dt: float) -> void:
 
 	if changed:
 		Base_component.update_all_circuits(tree)
+
+func get_selection_rect_global() -> Rect2:
+	if not component_data:
+		return Rect2(global_position - Vector2(4, 4), Vector2(8, 8))
+
+	var size: Vector2 = sprite.texture.get_size() if (is_instance_valid(sprite) and sprite.texture) else Vector2(component_data.footprint)
+	var off: Vector2 = -sprite.offset if is_instance_valid(sprite) else Vector2(component_data.pin_offset)
+
+	var corners := [
+		to_global(-off),
+		to_global(Vector2(size.x, 0.0) - off),
+		to_global(Vector2(0.0, size.y) - off),
+		to_global(size - off)
+	]
+	var min_pt = corners[0]
+	var max_pt = corners[0]
+	for p in corners:
+		min_pt = min_pt.min(p)
+		max_pt = max_pt.max(p)
+	return Rect2(min_pt, max_pt - min_pt)

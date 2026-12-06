@@ -26,7 +26,7 @@ var layers: Dictionary = {}
 var layer_tweens: Dictionary = {}
 
 # drawing state
-enum DrawMode {FREE, LINE, ERASE, SELECT, EXTENDED_LINE, MULTIMETER}
+enum DrawMode {FREE, ERASE, SELECT, EXTENDED_LINE, MULTIMETER}
 var currentCable : Node2D = null
 var layingCable: bool = false
 var cableCounter: int = 0
@@ -45,6 +45,7 @@ var editing_legs: Array[PackedVector2Array] = []
 var cable_waypoints_dict: Dictionary = {}
 var cable_legs_dict: Dictionary = {}
 var cable_corners_dict: Dictionary = {}
+var selectedCable: Node2D = null
 
 class DirectionalAStar extends AStar2D:
 	var state_count: int = 0
@@ -312,8 +313,6 @@ func GlobalToolChange(tool_name: String) -> void:  # updates the active tool
 	match tool_name:
 		"FREE":
 			currentMode = DrawMode.FREE
-		"LINE":
-			currentMode = DrawMode.LINE
 		"ERASE":
 			currentMode = DrawMode.ERASE
 		"SELECT":
@@ -323,12 +322,8 @@ func GlobalToolChange(tool_name: String) -> void:  # updates the active tool
 		"MULTIMETER":
 			currentMode = DrawMode.MULTIMETER
 
-func _input(event: InputEvent) -> void:  # handles all mouse inputs
-	var click_position: Vector2
-	var components: Array
-	var component: Node
+func _input(event: InputEvent) -> void:
 	var mouse_position: Vector2
-	var cable_to_edit: Node2D
 	var layer_key: String
 	var end_position: Vector2
 	var line: Line2D
@@ -339,143 +334,173 @@ func _input(event: InputEvent) -> void:  # handles all mouse inputs
 	var path: PackedVector2Array
 	var global_points: PackedVector2Array
 	var corners: PackedVector2Array
-	var initial_offset: Vector2
-	var abs_x: float
-	var abs_y: float
-	var larger: float
-	var smaller: float
-	var diagonal_length: float
-	var offset: Vector2
-	var step_x: float
-	var step_y: float
-	var step: Vector2
-	var next_position: Vector2
-	
-	if currentMode == DrawMode.SELECT and event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
-		click_position = to_local(get_global_mouse_position())
-		components = get_tree().get_nodes_in_group("circuit_components")
-		
-		if currentMode == DrawMode.MULTIMETER:
+
+	# If placing a component, let components.gd handle LMB place & RMB cancel
+	var comp_mgr := get_tree().get_first_node_in_group("components_manager")
+	if is_instance_valid(comp_mgr) and comp_mgr.get("placing") == true:
+		return
+
+	# Delete selected trace with Delete / Backspace
+	if event is InputEventKey and event.pressed and not event.echo and (event.keycode == KEY_DELETE or event.keycode == KEY_BACKSPACE):
+		if is_instance_valid(selectedCable) and not layingCable:
+			var to_del := selectedCable
+			selectedCable = null
+			cable_waypoints_dict.erase(to_del)
+			cable_legs_dict.erase(to_del)
+			cable_corners_dict.erase(to_del)
+			SavedCables.erase(to_del)
+			to_del.queue_free()
+			update_cable_weights()
+			notify_circuit_update()
+			Base_component.update_all_circuits(get_tree())
+			queue_redraw()
 			return
-		
-		for comp in components:
-			component = comp
-			if component is Base_component:
-				if component.contains_point(to_global(click_position)):
-					if component.has_method("toggle_state"):
-						component.toggle_state()
-						return
-	
+
+	# Erase mode: RMB deletes trace
 	if currentMode == DrawMode.ERASE:
 		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
 			mouse_position = to_local(get_global_mouse_position())
+			if is_instance_valid(selectedCable) and findCableAt(mouse_position) == selectedCable:
+				selectedCable = null
 			eraseCableAt(mouse_position)
 			notify_circuit_update()
 			Base_component.update_all_circuits(get_tree())
+			queue_redraw()
 		return
-	
-	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT:
+
+	if currentMode == DrawMode.MULTIMETER:
+		return
+
+	# LEFT MOUSE BUTTON: Always select & drag/reroute trace (if no component was hit)
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
-			startPos = snapToGrid(to_local(get_global_mouse_position()))
-			if currentMode == DrawMode.SELECT:
-				cable_to_edit = findCableAt(startPos)
-				
-				if cable_to_edit:
-					editingCable = cable_to_edit
-					_set_working_layer(_cable_layer(editingCable))
-					SavedCables.erase(editingCable)
-					update_cable_weights()
-					currentCable = editingCable
-					lastSnappedPos = startPos
-					layingCable = true
-					setup_editing_waypoints(to_global(startPos))
-					save_changed_points(startPos)
-			
-			else:
-				lineAxisLocked = false
-				var is_sch := Global.current_view == Global.ViewMode.SCHEMATIC
-				var wire_color := _get_schematic_wire_color() if is_sch else Global.CableColor
-				layer_key = "schematic" if is_sch else _layer_key(Global.CableColor)
-				_set_working_layer(layer_key)
-				
-				currentCable = TraceScene.instantiate()
-				currentCable.layer_key = layer_key
-				get_layer_by_key(layer_key).add_child(currentCable)
-				currentCable.set_cable_color(wire_color)
-				
-				cableCounter += 1
-				currentCable.setup_trace(startPos, cableCounter)
+			var click_global := get_global_mouse_position()
+			# Components take priority on left-click
+			if is_instance_valid(comp_mgr) and comp_mgr._find_component_at(click_global) != null:
+				clear_selected_cable()
+				return
+
+			startPos = snapToGrid(to_local(click_global))
+			var cable_to_edit := findCableAt(startPos)
+			if is_instance_valid(cable_to_edit):
+				selectedCable = cable_to_edit
+				editingCable = cable_to_edit
+				_set_working_layer(_cable_layer(editingCable))
+				SavedCables.erase(editingCable)
+				update_cable_weights()
+				currentCable = editingCable
 				lastSnappedPos = startPos
 				layingCable = true
-		
-		elif layingCable:
+				setup_editing_waypoints(to_global(startPos))
+				save_changed_points(startPos)
+				queue_redraw()
+			else:
+				clear_selected_cable()
+		elif layingCable and editingCable != null:
 			if is_instance_valid(currentCable):
-				if editingCable != null:
-					if not SavedCables.has(currentCable):
-						SavedCables.append(currentCable)
-						
-					update_cable_weights()
-					notify_circuit_update()
-					Base_component.update_all_circuits(get_tree())
-					
-				else:
-					end_position = lastSnappedPos
-					
-					if currentCable.has_method("update_active_point"):
-						currentCable.update_active_point(end_position)
-					
-					line = _get_line2d(currentCable)
-					total_distance = 0.0
-					
-					if line and line.points.size() > 1:
-						for i in range(line.points.size() - 1):
-							total_distance += line.points[i].distance_to(line.points[i + 1])
-					
-					cable_point_count = 0
-					
-					if currentCable.has_method("getCableCount"):
-						cable_point_count = currentCable.getCableCount()
-					
-					elif currentCable.has_node("Line2D"):
-						cable_point_count = (currentCable.get_node("Line2D") as Line2D).points.size()
-					
-					if cable_point_count > 1 and total_distance >= dotDistance:
-						if not cable_waypoints_dict.has(currentCable):
-							initial_waypoints = PackedVector2Array()
-							initial_waypoints.append(currentCable.to_global(line.points[0]))
-							initial_waypoints.append(currentCable.to_global(line.points[line.points.size() - 1]))
-							cable_waypoints_dict[currentCable] = initial_waypoints
-							cable_legs_dict[currentCable] = build_legs_from_waypoints(initial_waypoints)
-							cable_corners_dict[currentCable] = extract_corner_waypoints(line.points)
-						
-						if not SavedCables.has(currentCable):
-							SavedCables.append(currentCable)
-						
-						update_cable_weights()
-						notify_circuit_update()
-						Base_component.update_all_circuits(get_tree())
-					
-					else:
-						currentCable.queue_free()
-						update_cable_weights()
-			
+				if not SavedCables.has(currentCable):
+					SavedCables.append(currentCable)
+				update_cable_weights()
+				notify_circuit_update()
+				Base_component.update_all_circuits(get_tree())
 			layingCable = false
 			currentCable = null
 			editingCable = null
 			cableWayPoints.clear()
 			activeWayPointIndex = -1
-	
+			queue_redraw()
+		return
+
+	# RIGHT MOUSE BUTTON: Always draw new trace
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT:
+		if event.pressed:
+			clear_selected_cable()
+			if is_instance_valid(comp_mgr):
+				comp_mgr.select_component(null)
+			startPos = snapToGrid(to_local(get_global_mouse_position()))
+			lineAxisLocked = false
+			var is_sch := Global.current_view == Global.ViewMode.SCHEMATIC
+			var wire_color := _get_schematic_wire_color() if is_sch else Global.CableColor
+			layer_key = "schematic" if is_sch else _layer_key(Global.CableColor)
+			_set_working_layer(layer_key)
+
+			currentCable = TraceScene.instantiate()
+			currentCable.layer_key = layer_key
+			get_layer_by_key(layer_key).add_child(currentCable)
+			currentCable.set_cable_color(wire_color)
+
+			cableCounter += 1
+			currentCable.setup_trace(startPos, cableCounter)
+			lastSnappedPos = startPos
+			layingCable = true
+
+		elif layingCable and editingCable == null:
+			if is_instance_valid(currentCable):
+				end_position = lastSnappedPos
+				if currentCable.has_method("update_active_point"):
+					currentCable.update_active_point(end_position)
+
+				line = _get_line2d(currentCable)
+				total_distance = 0.0
+				if line and line.points.size() > 1:
+					for i in range(line.points.size() - 1):
+						total_distance += line.points[i].distance_to(line.points[i + 1])
+
+				cable_point_count = 0
+				if currentCable.has_method("getCableCount"):
+					cable_point_count = currentCable.getCableCount()
+				elif currentCable.has_node("Line2D"):
+					cable_point_count = (currentCable.get_node("Line2D") as Line2D).points.size()
+
+				if cable_point_count > 1 and total_distance >= dotDistance:
+					if not cable_waypoints_dict.has(currentCable):
+						initial_waypoints = PackedVector2Array()
+						initial_waypoints.append(currentCable.to_global(line.points[0]))
+						initial_waypoints.append(currentCable.to_global(line.points[line.points.size() - 1]))
+						cable_waypoints_dict[currentCable] = initial_waypoints
+						cable_legs_dict[currentCable] = build_legs_from_waypoints(initial_waypoints)
+						cable_corners_dict[currentCable] = extract_corner_waypoints(line.points)
+
+					if not SavedCables.has(currentCable):
+						SavedCables.append(currentCable)
+
+					update_cable_weights()
+					notify_circuit_update()
+					Base_component.update_all_circuits(get_tree())
+				else:
+					currentCable.queue_free()
+					update_cable_weights()
+
+			layingCable = false
+			currentCable = null
+			editingCable = null
+			cableWayPoints.clear()
+			activeWayPointIndex = -1
+
 	elif event is InputEventMouseMotion and layingCable:
 		mouse_position = clampToBoard(to_local(get_global_mouse_position()))
 		target_position = snapToGrid(mouse_position)
-		
-		if target_position == lastSnappedPos and (currentMode == DrawMode.FREE or currentMode == DrawMode.SELECT or currentMode == DrawMode.EXTENDED_LINE):
+
+		if target_position == lastSnappedPos:
 			return
-		
-		if currentMode == DrawMode.SELECT and is_instance_valid(currentCable):
+
+		if editingCable != null and is_instance_valid(currentCable):
 			save_changed_points(target_position)
-		
-		elif currentMode == DrawMode.FREE:
+			queue_redraw()
+
+		elif currentMode == DrawMode.EXTENDED_LINE:
+			path = generate_extendedLine_path(startPos, target_position)
+			path = clean_astar_path(path)
+			line = _get_line2d(currentCable)
+			if line:
+				line.clear_points()
+				for point in path:
+					line.add_point(currentCable.to_local(point))
+			if currentCable.has_method("update_active_point") and path.size() > 0:
+				currentCable.update_active_point(currentCable.to_local(path[path.size() - 1]))
+			lastSnappedPos = target_position
+
+		else:
 			if Global.current_view == Global.ViewMode.SCHEMATIC:
 				line = _get_line2d(currentCable)
 				if line:
@@ -489,23 +514,19 @@ func _input(event: InputEvent) -> void:  # handles all mouse inputs
 			else:
 				update_cable_weights()
 				path = remove_collinear_points(find_path(startPos, target_position))
-				
 				if path.is_empty():
 					return
-				
+
 				line = _get_line2d(currentCable)
-				
 				if line:
 					line.clear_points()
-					
 					for point in path:
 						line.add_point(currentCable.to_local(to_global(point)))
 
 				global_points = PackedVector2Array()
-				
 				for point in path:
 					global_points.append(to_global(point))
-					
+
 				corners = extract_corner_waypoints(global_points)
 				cable_corners_dict[currentCable] = corners
 				currentCable.set("corner_waypoints", corners)
@@ -514,98 +535,6 @@ func _input(event: InputEvent) -> void:  # handles all mouse inputs
 				initial_waypoints.append(to_global(path[path.size() - 1]))
 				cable_waypoints_dict[currentCable] = initial_waypoints
 				lastSnappedPos = target_position
-		
-		elif currentMode == DrawMode.EXTENDED_LINE:
-			path = generate_extendedLine_path(startPos, target_position)
-			path = clean_astar_path(path)
-			line = _get_line2d(currentCable)
-			
-			if line:
-				line.clear_points()
-				
-				for point in path:
-					line.add_point(currentCable.to_local(point))
-			
-			if currentCable.has_method("update_active_point") and path.size() > 0:
-				currentCable.update_active_point(currentCable.to_local(path[path.size() - 1]))
-			
-			lastSnappedPos = target_position
-		
-		elif currentMode == DrawMode.LINE:
-			if not lineAxisLocked:
-				initial_offset = mouse_position - startPos
-				
-				if initial_offset.length() >= dotDistance:
-					lineAxisLocked = true
-					abs_x = absf(initial_offset.x)
-					abs_y = absf(initial_offset.y)
-					larger = maxf(abs_x, abs_y)
-					smaller = minf(abs_x, abs_y)
-					
-					if smaller > larger * 0.414:
-						lockedAxis = "d"
-						
-					elif abs_x > abs_y:
-						lockedAxis = "x"
-						
-					else:
-						lockedAxis = "y"
-			
-			if lineAxisLocked:
-				if lockedAxis == "x":
-					mouse_position.y = startPos.y
-					
-				elif lockedAxis == "y":
-					mouse_position.x = startPos.x
-					
-				elif lockedAxis == "d":
-					initial_offset = mouse_position - startPos
-					diagonal_length = round((absf(initial_offset.x) + absf(initial_offset.y)) * 0.5 / dotDistance) * dotDistance
-					mouse_position.x = startPos.x + (signf(initial_offset.x) * diagonal_length)
-					mouse_position.y = startPos.y + (signf(initial_offset.y) * diagonal_length)
-			
-			offset = mouse_position - lastSnappedPos
-			
-			while absf(offset.x) >= dotDistance or absf(offset.y) >= dotDistance:
-				step_x = 0.0
-				step_y = 0.0
-				
-				if lockedAxis == "d":
-					step_x = signf(offset.x) * dotDistance
-					step_y = signf(offset.y) * dotDistance
-				
-				else:
-					if absf(offset.x) >= dotDistance:
-						step_x = signf(offset.x) * dotDistance
-					
-					if absf(offset.y) >= dotDistance:
-						step_y = signf(offset.y) * dotDistance
-				
-				step = Vector2(step_x, step_y)
-				
-				if step == Vector2.ZERO:
-					break
-				
-				next_position = clampToBoard(lastSnappedPos + step)
-				
-				if next_position == lastSnappedPos:
-					break
-				
-				if currentCable.has_method("getPenultimatePoint") and currentCable.getPenultimatePoint() == to_global(next_position):
-					currentCable.removeLastCableSegment()
-					lastSnappedPos = next_position
-				
-				elif currentCable.has_method("checkPointExists") and currentCable.checkPointExists(to_global(next_position)):
-					break
-				
-				else:
-					lastSnappedPos = next_position
-					currentCable.addCableSegment(lastSnappedPos)
-				
-				offset = mouse_position - lastSnappedPos
-			
-			if currentCable.has_method("update_active_point"):
-				currentCable.update_active_point(lastSnappedPos)
 
 func find_path(from_position: Vector2, to_position: Vector2, incoming_direction: int = -1) -> PackedVector2Array:  # calculates a path between 2 points using directional Astar
 	var columns = int(boardSize.x / dotDistance)
@@ -1271,6 +1200,7 @@ func _draw() -> void:
 		_draw_schematic_junctions()
 	else:
 		_draw_pcb_ratsnest()
+	_draw_selected_cable_outline()
 
 func _active_layer_key() -> String:
 	return "schematic" if Global.current_view == Global.ViewMode.SCHEMATIC else _layer_key(Global.CableColor)
@@ -1366,3 +1296,31 @@ func _physics_process(delta: float) -> void:
 	if Global.current_view == Global.ViewMode.PCB:
 		queue_redraw()
 	CircuitSolver.step(get_tree(), delta)
+
+func clear_selected_cable() -> void:
+	if selectedCable != null:
+		selectedCable = null
+		queue_redraw()
+
+func _draw_selected_cable_outline() -> void:
+	if not is_instance_valid(selectedCable) or _cable_layer(selectedCable) != _active_layer_key():
+		return
+	var line := _get_line2d(selectedCable)
+	if not line or line.points.size() < 2:
+		return
+
+	var is_light_theme := Global.current_theme_name == "kicad_light" or Global.current_theme_name == "retro"
+	var outline_color := Color(0.0, 0.0, 0.0, 0.9) if is_light_theme else Color(0.85, 0.85, 0.85, 0.9)
+	var cam_zoom: float = maxf(get_viewport().get_canvas_transform().get_scale().x, 0.1)
+	var border_width: float = 1.0 / cam_zoom
+	var half_offset: float = (line.width * 0.5) + (border_width * 0.5)
+
+	for i in range(line.points.size() - 1):
+		var a := to_local(selectedCable.to_global(line.points[i]))
+		var b := to_local(selectedCable.to_global(line.points[i + 1]))
+		var dir := (b - a).normalized()
+		if dir == Vector2.ZERO:
+			continue
+		var normal := Vector2(-dir.y, dir.x) * half_offset
+		draw_line(a + normal, b + normal, outline_color, border_width, true)
+		draw_line(a - normal, b - normal, outline_color, border_width, true)
