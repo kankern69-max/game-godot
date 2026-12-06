@@ -7,7 +7,7 @@
 script = ExtResource("1_5how8")
 id = "resistor_tech"
 title = "Resistor values"
-img_atlas = Vector2i(252, 0)
+img_atlas = Vector2i(80, 0)
 img_size = Vector2(16, 7)
 aquired_techs = Array[ExtResource("1_5how8")]([ExtResource("2_5lomr")])
 unlocked_components = Array[String](["resistor_220", "resistor_4k7", "resistor_10k", "resistor_100k"])

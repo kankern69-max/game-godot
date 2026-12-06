@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="Capacitor" format=3 uid="uid://bu5yln84u4o36"]
+
+[ext_resource type="Script" uid="uid://c12dq3anjvj4k" path="res://components/resource_scripts/capacitor.gd" id="1_o5kwo"]
+
+[resource]
+script = ExtResource("1_o5kwo")
+capacitance = 470000.0
+tolerance = 0.2
+polarized = true
+component_id = "capacitor_100u_elec"
+component_name = "470µF Electrolytic Capacitor"
+component_type = 1
+footprint = Vector2i(10, 21)
+atlas_coords = Vector2i(147, 0)
+pin_footprint = Vector2i(8, 1)
+pin_offset = Vector2i(1, 16)
+cost = 0.15
+power_rating = 0.25
+use_custom_symbol_sprite = true
+symbol_atlas_coords = Vector2i(34, 34)
+symbol_size = Vector2i(16, 11)
+symbol_pin_offsets = Array[Vector2]([Vector2(0, 5), Vector2(26, 5)])
+metadata/_custom_type_script = "uid://c12dq3anjvj4k"

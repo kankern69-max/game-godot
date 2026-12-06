@@ -50,15 +50,20 @@ func save(slot: int = -1) -> void:
 
 func load_game(slot: int = 0) -> void:
 	var data = recover(slot)
-	
 	if data.is_empty():
 		print("No save file found in slot %d" % slot)
 		return
 	Global.loaded_save_index = slot
 	autosave_enabled = true
 	_reset_runtime_state()
-	Global.pending_load = data.get("state", {})
-	apply_pending_load()
+	
+	var state: Dictionary = data.get("state", {})
+	Global.money = state.get("money", 0.0)
+	Global.current_mode = state.get("mode", Global.MODE.CARRER)
+	Global.unlocked_components = state.get("unlocked_components", [])
+	Global.unlocked_techs = state.get("unlocked_techs", [preload("res://ui/techtree/stages/base_tech.tres")])
+	Global.pending_load = state
+	
 	get_tree().change_scene_to_file(GAME_SCENE)
 
 func recover(slot: int = 0) -> Dictionary:
@@ -91,29 +96,149 @@ func delete_slot(slot: int) -> void:
 	refresh_slots()
 
 func _collect_state() -> Dictionary:
+	var comp_list: Array[Dictionary] = []
+	var comp_mgr := get_tree().root.find_child("components", true, false)
+	if comp_mgr and "placed_components" in comp_mgr:
+		for comp in comp_mgr.placed_components:
+			if not is_instance_valid(comp) or comp.is_queued_for_deletion() or not comp.component_data:
+				continue
+			if Global.current_view == Global.ViewMode.SCHEMATIC:
+				comp.sch_position = comp.position
+				comp.sch_rotation_steps = comp.rotation_steps
+			else:
+				comp.pcb_position = comp.position
+				comp.pcb_rotation_steps = comp.rotation_steps
+			
+			comp_list.append({
+				"id": comp.component_data.component_id,
+				"res_path": comp.component_data.resource_path,
+				"pcb_pos": comp.pcb_position,
+				"pcb_rot": comp.pcb_rotation_steps,
+				"sch_pos": comp.sch_position,
+				"sch_rot": comp.sch_rotation_steps,
+				"is_closed": comp.get("is_closed") if "is_closed" in comp else false,
+			})
+
+	var wire_list: Array[Dictionary] = []
+	var cable_mgr := get_tree().root.find_child("cables", true, false)
+	if cable_mgr and "SavedCables" in cable_mgr:
+		for cable in cable_mgr.SavedCables:
+			if not is_instance_valid(cable) or cable.is_queued_for_deletion():
+				continue
+			var line: Line2D = cable.get_node_or_null("Line2D") if not (cable is Line2D) else cable
+			if not line or line.points.size() < 2:
+				continue
+			var global_pts := PackedVector2Array()
+			for pt in line.points:
+				global_pts.append(cable.to_global(pt))
+			
+			wire_list.append({
+				"layer_key": cable.get("layer_key") if "layer_key" in cable else "",
+				"color": line.default_color,
+				"points": global_pts,
+				"waypoints": cable_mgr.cable_waypoints_dict.get(cable, PackedVector2Array()),
+				"corners": cable_mgr.cable_corners_dict.get(cable, PackedVector2Array()),
+			})
+
 	return {
 		"money": Global.money,
 		"mode": Global.current_mode,
 		"unlocked_techs": Global.unlocked_techs.duplicate(),
 		"unlocked_components": Global.unlocked_components.duplicate(),
+		"current_view": Global.current_view,
+		"components": comp_list,
+		"wires": wire_list,
 	}
 
 func _reset_runtime_state() -> void:
 	Global.unlocked_components.clear()
 	Global.unlocked_techs.clear()
 	Global.unlock_default_techs()
-	
 
 func apply_pending_load() -> void:
 	var s: Dictionary = Global.pending_load
 	if s.is_empty():
 		return
 	Global.pending_load = {}
+
+	var comp_mgr := get_tree().root.find_child("components", true, false)
+	var cable_mgr := get_tree().root.find_child("cables", true, false)
+	if not comp_mgr or not cable_mgr:
+		return
+
+	for c_data in s.get("components", []):
+		var res_path: String = c_data.get("res_path", "")
+		if res_path == "" or not ResourceLoader.exists(res_path):
+			continue
+		var res: Component = load(res_path)
+		var comp: Base_component = comp_mgr.component_scene.instantiate()
+		comp.component_data = res
+		comp.pcb_position = c_data.get("pcb_pos", Vector2.ZERO)
+		comp.pcb_rotation_steps = c_data.get("pcb_rot", 0)
+		comp.sch_position = c_data.get("sch_pos", comp.pcb_position)
+		comp.sch_rotation_steps = c_data.get("sch_rot", comp.pcb_rotation_steps)
+		if "is_closed" in comp:
+			comp.is_closed = c_data.get("is_closed", false)
+		
+		comp_mgr.add_child(comp)
+		comp_mgr.placed_components.append(comp)
+
+		var saved_view = Global.current_view
+		Global.current_view = Global.ViewMode.PCB
+		comp.position = comp.pcb_position
+		comp.rotation_steps = comp.pcb_rotation_steps
+		comp_mgr._mark_occupied(comp_mgr._to_cell(comp.pcb_position), comp_mgr._get_footprint(comp), comp)
+		
+		Global.current_view = Global.ViewMode.SCHEMATIC
+		comp.position = comp.sch_position
+		comp.rotation_steps = comp.sch_rotation_steps
+		comp_mgr._mark_occupied(comp_mgr._to_cell(comp.sch_position), comp_mgr._get_footprint(comp), comp)
+		Global.current_view = saved_view
+		
+		comp._apply_view_transform(Global.current_view == Global.ViewMode.SCHEMATIC)
+
+	for w_data in s.get("wires", []):
+		var pts: PackedVector2Array = w_data.get("points", PackedVector2Array())
+		if pts.size() < 2:
+			continue
+		var layer_key: String = w_data.get("layer_key", "")
+		var trace: Node2D = cable_mgr.TraceScene.instantiate()
+		trace.layer_key = layer_key
+		cable_mgr.get_layer_by_key(layer_key).add_child(trace)
+		trace.set_cable_color(w_data.get("color", Color.RED))
+		
+		cable_mgr.cableCounter += 1
+		trace.setup_trace(cable_mgr.to_local(pts[0]), cable_mgr.cableCounter)
+		var line: Line2D = cable_mgr._get_line2d(trace)
+		if line:
+			line.clear_points()
+			for pt in pts:
+				line.add_point(trace.to_local(pt))
+		
+		cable_mgr.SavedCables.append(trace)
+		var wps: PackedVector2Array = w_data.get("waypoints", PackedVector2Array())
+		if wps.size() >= 2:
+			cable_mgr.cable_waypoints_dict[trace] = wps
+			cable_mgr.cable_legs_dict[trace] = cable_mgr.build_legs_from_waypoints(wps)
+		var corners: PackedVector2Array = w_data.get("corners", PackedVector2Array())
+		if corners.size() >= 2:
+			cable_mgr.cable_corners_dict[trace] = corners
+			trace.set("corner_waypoints", corners)
+
+	cable_mgr.update_cable_weights()
 	
-	Global.money = s.get("money", 0.0)
-	Global.current_mode = s.get("mode", Global.MODE.CARRER)
-	Global.unlocked_components = s.get("unlocked_components", [])
-	Global.unlocked_techs = s.get("unlocked_techs", [preload("res://ui/techtree/stages/base_tech.tres")])
+	var target_view = s.get("current_view", Global.ViewMode.PCB)
+	Global.current_view = Global.ViewMode.SCHEMATIC
+	get_tree().call_group("circuit_components", "_on_view_mode_changed", true)
+	Base_component.update_all_circuits(get_tree())
+	
+	# Switch to the saved view (PCB or Schematic) and update simulation
+	Global.current_view = target_view
+	var is_sch: bool = (target_view == Global.ViewMode.SCHEMATIC)
+	get_tree().call_group("circuit_components", "_on_view_mode_changed", is_sch)
+	cable_mgr._on_view_mode_changed(is_sch)
+	cable_mgr.notify_circuit_update()
+	Base_component.update_all_circuits(get_tree())
 
 func start_new_game(slot: int) -> void:
 	Global.loaded_save_index = slot

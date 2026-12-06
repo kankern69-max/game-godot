@@ -20,11 +20,9 @@
 [ext_resource type="Resource" uid="uid://bjus8yadiqf2q" path="res://ui/techtree/stages/resistor_tech.tres" id="16_3lbto"]
 [ext_resource type="Resource" uid="uid://djofed0btnlb5" path="res://ui/techtree/stages/led_tech.tres" id="16_mf2ns"]
 [ext_resource type="Resource" uid="uid://cqvhe6u5p6o03" path="res://ui/techtree/stages/board_expansion_1.tres" id="17_74toj"]
-[ext_resource type="Resource" uid="uid://dbjg1loaib7r" path="res://ui/techtree/stages/power_tech.tres" id="17_bw7v0"]
 [ext_resource type="Resource" uid="uid://car2wfr7xujno" path="res://ui/techtree/stages/board_expansion_2.tres" id="18_co7pv"]
 [ext_resource type="Resource" uid="uid://drhvf7vpoqpfl" path="res://ui/techtree/stages/board_expansion_3.tres" id="19_x7nxp"]
 [ext_resource type="Resource" uid="uid://bij70mpju24a0" path="res://ui/techtree/stages/capacitor_tech.tres" id="22_bw7v0"]
-[ext_resource type="Resource" uid="uid://bpgft8utowg3q" path="res://ui/techtree/stages/transistor_tech.tres" id="22_fgtw6"]
 [ext_resource type="Resource" uid="uid://bnnemtk0sevbb" path="res://ui/techtree/stages/inductor_tech.tres" id="25_br2v7"]
 [ext_resource type="Resource" uid="uid://b00cxag4hk01j" path="res://ui/techtree/stages/electrolytic_tech.tres" id="25_rkf1o"]
 [ext_resource type="PackedScene" uid="uid://cugnumlqoxjfc" path="res://ui/pause_menu.tscn" id="28_c44sx"]
@@ -604,18 +602,6 @@ offset_bottom = 55.000122
 grow_vertical = 2
 tech_data = ExtResource("16_3lbto")
 
-[node name="power_tech" parent="Control/researchUI/researchPanel/techtree" unique_id=743927850 instance=ExtResource("12_x7jpl")]
-layout_mode = 1
-anchors_preset = 4
-anchor_top = 0.5
-anchor_bottom = 0.5
-offset_left = 932.0001
-offset_top = -54.99991
-offset_right = 1042.0001
-offset_bottom = 55.000122
-grow_vertical = 2
-tech_data = ExtResource("17_bw7v0")
-
 [node name="diode_tech" parent="Control/researchUI/researchPanel/techtree" unique_id=1400845650 instance=ExtResource("12_x7jpl")]
 layout_mode = 0
 offset_left = 712.0001
@@ -623,15 +609,6 @@ offset_top = 191.00009
 offset_right = 822.0001
 offset_bottom = 301.0001
 tech_data = ExtResource("14_ju45i")
-
-[node name="transistor_tech" parent="Control/researchUI/researchPanel/techtree" unique_id=47782145 instance=ExtResource("12_x7jpl")]
-visible = false
-layout_mode = 0
-offset_left = 1132.0
-offset_top = 191.0
-offset_right = 1242.0
-offset_bottom = 301.0
-tech_data = ExtResource("22_fgtw6")
 
 [node name="led_tech" parent="Control/researchUI/researchPanel/techtree" unique_id=1475015520 instance=ExtResource("12_x7jpl")]
 layout_mode = 1

@@ -75,6 +75,9 @@ func _ready() -> void:   # connects the toolchange and the layer signals
 	if Global.has_signal("cableLayerChanged"):
 		Global.cableLayerChanged.connect(_on_cable_layer_changed)
 	
+	if Global.has_signal("view_mode_changed"):
+		Global.view_mode_changed.connect(_on_view_mode_changed)
+	
 	_set_working_layer(_layer_key(Global.CableColor))
 
 func _process(_delta: float) -> void:   # checks if a cable has a valid connection to a battery
@@ -390,12 +393,16 @@ func _input(event: InputEvent) -> void:  # handles all mouse inputs
 			
 			else:
 				lineAxisLocked = false
-				layer_key = _layer_key(Global.CableColor)
+				var is_sch := Global.current_view == Global.ViewMode.SCHEMATIC
+				var wire_color := _get_schematic_wire_color() if is_sch else Global.CableColor
+				layer_key = "schematic" if is_sch else _layer_key(Global.CableColor)
 				_set_working_layer(layer_key)
+				
 				currentCable = TraceScene.instantiate()
 				currentCable.layer_key = layer_key
-				get_layer(Global.CableColor).add_child(currentCable)
-				currentCable.set_cable_color(Global.CableColor)
+				get_layer_by_key(layer_key).add_child(currentCable)
+				currentCable.set_cable_color(wire_color)
+				
 				cableCounter += 1
 				currentCable.setup_trace(startPos, cableCounter)
 				lastSnappedPos = startPos
@@ -469,33 +476,44 @@ func _input(event: InputEvent) -> void:  # handles all mouse inputs
 			save_changed_points(target_position)
 		
 		elif currentMode == DrawMode.FREE:
-			update_cable_weights()
-			path = remove_collinear_points(find_path(startPos, target_position))
-			
-			if path.is_empty():
-				return
-			
-			line = _get_line2d(currentCable)
-			
-			if line:
-				line.clear_points()
+			if Global.current_view == Global.ViewMode.SCHEMATIC:
+				line = _get_line2d(currentCable)
+				if line:
+					line.clear_points()
+					var elbow := Vector2(target_position.x, startPos.y)
+					line.add_point(currentCable.to_local(to_global(startPos)))
+					if not elbow.is_equal_approx(startPos) and not elbow.is_equal_approx(target_position):
+						line.add_point(currentCable.to_local(to_global(elbow)))
+					line.add_point(currentCable.to_local(to_global(target_position)))
+				lastSnappedPos = target_position
+			else:
+				update_cable_weights()
+				path = remove_collinear_points(find_path(startPos, target_position))
+				
+				if path.is_empty():
+					return
+				
+				line = _get_line2d(currentCable)
+				
+				if line:
+					line.clear_points()
+					
+					for point in path:
+						line.add_point(currentCable.to_local(to_global(point)))
+
+				global_points = PackedVector2Array()
 				
 				for point in path:
-					line.add_point(currentCable.to_local(to_global(point)))
-
-			global_points = PackedVector2Array()
-			
-			for point in path:
-				global_points.append(to_global(point))
-				
-			corners = extract_corner_waypoints(global_points)
-			cable_corners_dict[currentCable] = corners
-			currentCable.set("corner_waypoints", corners)
-			initial_waypoints = PackedVector2Array()
-			initial_waypoints.append(to_global(path[0]))
-			initial_waypoints.append(to_global(path[path.size() - 1]))
-			cable_waypoints_dict[currentCable] = initial_waypoints
-			lastSnappedPos = target_position
+					global_points.append(to_global(point))
+					
+				corners = extract_corner_waypoints(global_points)
+				cable_corners_dict[currentCable] = corners
+				currentCable.set("corner_waypoints", corners)
+				initial_waypoints = PackedVector2Array()
+				initial_waypoints.append(to_global(path[0]))
+				initial_waypoints.append(to_global(path[path.size() - 1]))
+				cable_waypoints_dict[currentCable] = initial_waypoints
+				lastSnappedPos = target_position
 		
 		elif currentMode == DrawMode.EXTENDED_LINE:
 			path = generate_extendedLine_path(startPos, target_position)
@@ -854,9 +872,9 @@ func generate_extendedLine_path(from_position: Vector2, to_position: Vector2) ->
 	
 	return full_grid_path
 
-func findCableAt(target_position: Vector2) -> Node2D:  # locates cables near the target possition
+func findCableAt(target_position: Vector2) -> Node2D:
 	var global_target = to_global(snapToGrid(target_position))
-	var active_key = _layer_key(Global.CableColor)
+	var active_key = _active_layer_key()
 	var line: Line2D
 	var segment_start: Vector2
 	var segment_end: Vector2
@@ -896,7 +914,7 @@ func eraseCableAt(target_position: Vector2) -> void:  # deletes the cables on th
 	for i in range(SavedCables.size() - 1, -1, -1):
 		var cable = SavedCables[i]
 		
-		if is_instance_valid(cable) and _cable_layer(cable) == _layer_key(Global.CableColor):
+		if is_instance_valid(cable) and _cable_layer(cable) == _active_layer_key():
 			line = _get_line2d(cable)
 			is_match = false
 			
@@ -945,10 +963,11 @@ func clampToBoard(point: Vector2) -> Vector2: # restricts the cable possitions t
 	
 	return boardOffset + Vector2(clamped_x, clamped_y)
 
-func notify_circuit_update() -> void:  # when the circuit is completed it reset simulation for components
+func notify_circuit_update() -> void:
 	get_tree().call_group("circuit_components", "rebuild_connections")
 	_reset_circuit_power()
 	get_tree().call_group("circuit_components", "update_simulation")
+	queue_redraw()
 	
 	for component in get_tree().get_nodes_in_group("circuit_components"):
 		if is_instance_valid(component) and component.get("is_powered") == true:
@@ -1217,18 +1236,8 @@ func update_board_dimensions(new_board_size: Vector2i, new_board_offset: Vector2
 func _layer_key(color: Color) -> String:  # converts the color into a html string
 	return color.to_html(false)
 
-func get_layer(color: Color) -> Node2D:  # gets the selected layer 
-	var key = _layer_key(color)
-	var layer: Node2D
-	
-	if not layers.has(key):
-		layer = Node2D.new()
-		layer.name = "Layer_" + key
-		add_child(layer)
-		layers[key] = layer
-		layer.modulate.a = 1.0 if key == _layer_key(Global.CableColor) else dimmedAlpha
-	
-	return layers[key]
+func get_layer(color: Color) -> Node2D:
+	return get_layer_by_key(_layer_key(color))
 
 func _on_cable_layer_changed(active_color: Color) -> void: # does the visual changes when switching layers
 	var active_key = _layer_key(active_color)
@@ -1245,3 +1254,110 @@ func _on_cable_layer_changed(active_color: Color) -> void: # does the visual cha
 		tween = create_tween()
 		tween.tween_property(layer, "modulate:a", target_alpha, 0.12)
 		layer_tweens[key] = tween
+
+func _on_view_mode_changed(is_schematic: bool) -> void:
+	for key in layers:
+		var layer: Node2D = layers[key]
+		if is_schematic:
+			layer.visible = (key == "schematic")
+			layer.modulate.a = 1.0
+		else:
+			layer.visible = (key != "schematic")
+			layer.modulate.a = 1.0 if key == _layer_key(Global.CableColor) else dimmedAlpha
+	queue_redraw()
+
+func _draw() -> void:
+	if Global.current_view == Global.ViewMode.SCHEMATIC:
+		_draw_schematic_junctions()
+	else:
+		_draw_pcb_ratsnest()
+
+func _active_layer_key() -> String:
+	return "schematic" if Global.current_view == Global.ViewMode.SCHEMATIC else _layer_key(Global.CableColor)
+
+func get_layer_by_key(key: String) -> Node2D:
+	if not layers.has(key):
+		var layer := Node2D.new()
+		layer.name = "Layer_" + key
+		add_child(layer)
+		layers[key] = layer
+		if Global.current_view == Global.ViewMode.SCHEMATIC:
+			layer.visible = (key == "schematic")
+			layer.modulate.a = 1.0
+		else:
+			layer.visible = (key != "schematic")
+			layer.modulate.a = 1.0 if key == _layer_key(Global.CableColor) else dimmedAlpha
+	return layers[key]
+
+func _get_schematic_wire_color() -> Color:
+	match Global.current_theme_name:
+		"kicad_dark":
+			return Color(0.20, 0.85, 0.35) # Bright green on dark blueprint
+		"retro":
+			return Color(0.0, 0.25, 0.75)  # Classic drafting blue on green/paper
+		_:
+			return Color(0.0, 0.52, 0.0)   # KiCad light green
+
+func _draw_pcb_ratsnest() -> void:
+	if CircuitSolver.schematic_pin_nets.is_empty():
+		return
+	
+	var net_groups: Dictionary = {}
+	for comp in CircuitSolver.schematic_pin_nets.keys():
+		if not is_instance_valid(comp) or comp.is_queued_for_deletion():
+			continue
+		var sch_nets: Array = CircuitSolver.schematic_pin_nets[comp]
+		var pcb_nets: Array = CircuitSolver.last_pin_nets.get(comp, [])
+		var pcb_pins: Array[Vector2] = comp.get_pin_positions_global()
+		
+		for i in mini(sch_nets.size(), pcb_pins.size()):
+			var s_net: int = sch_nets[i]
+			if s_net < 0:
+				continue
+			var p_net: int = pcb_nets[i] if i < pcb_nets.size() else -(i + 1000)
+			if not net_groups.has(s_net):
+				net_groups[s_net] = []
+			net_groups[s_net].append({ "pos": pcb_pins[i], "pcb_net": p_net })
+
+	var cam_zoom: float = maxf(get_viewport().get_canvas_transform().get_scale().x, 0.1)
+	var line_width: float = 1.0 / cam_zoom
+	var airwire_color := Color(0.85, 0.95, 1.0, 0.55) if Global.current_theme_name != "kicad_light" else Color(0.15, 0.35, 0.65, 0.55)
+
+	for s_net in net_groups.keys():
+		var nodes: Array = net_groups[s_net]
+		if nodes.size() < 2:
+			continue
+		for i in range(nodes.size() - 1):
+			var a: Dictionary = nodes[i]
+			var best_dist := INF
+			var best_pos := Vector2.ZERO
+			var found := false
+			for j in range(nodes.size()):
+				if i == j:
+					continue
+				var b: Dictionary = nodes[j]
+				if a["pcb_net"] != b["pcb_net"]:
+					var d: float = a["pos"].distance_to(b["pos"])
+					if d < best_dist:
+						best_dist = d
+						best_pos = b["pos"]
+						found = true
+			if found:
+				draw_line(to_local(a["pos"]), to_local(best_pos), airwire_color, line_width, true)
+
+func _draw_schematic_junctions() -> void:
+	var wire_color := _get_schematic_wire_color()
+	var sch_cables := SavedCables.filter(func(c): return is_instance_valid(c) and _cable_layer(c) == "schematic")
+	for i in sch_cables.size():
+		var pts_a: Array[Vector2] = sch_cables[i].get_all_global_points()
+		if pts_a.is_empty():
+			continue
+		for endpoint in [pts_a[0], pts_a[pts_a.size() - 1]]:
+			for j in sch_cables.size():
+				if i == j:
+					continue
+				var pts_b: Array[Vector2] = sch_cables[j].get_all_global_points()
+				for k in range(pts_b.size() - 1):
+					var closest := Geometry2D.get_closest_point_to_segment(endpoint, pts_b[k], pts_b[k + 1])
+					if closest.distance_to(endpoint) <= 2.0:
+						draw_circle(to_local(endpoint), 1.0, wire_color)

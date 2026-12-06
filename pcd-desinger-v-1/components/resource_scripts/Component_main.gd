@@ -13,3 +13,7 @@ enum type {resistor, capacitor, inductor, diode, led, transistor, ic, switch, ba
 @export var pin_offset: Vector2i
 @export var cost: float
 @export var power_rating: float #w
+@export var use_custom_symbol_sprite: bool = false
+@export var symbol_atlas_coords: Vector2i = Vector2i.ZERO
+@export var symbol_size: Vector2i = Vector2i(32, 16)
+@export var symbol_pin_offsets: Array[Vector2] = [Vector2(0, 8), Vector2(32, 8)]

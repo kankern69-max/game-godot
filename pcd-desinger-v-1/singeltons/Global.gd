@@ -6,14 +6,16 @@ signal componentPlaced
 signal theme_changed
 signal component_unlocked(component_id: String)
 signal tech_unlocked(tech_id: String)
+signal view_mode_changed(is_schematic: bool)
 
 var save_games: Array[Dictionary]
 var loaded_save_index: int
 var pending_load: Dictionary = {}
 
 enum MODE {SANDBOX, CARRER, SCIENCE}
-var current_mode: MODE = MODE.CARRER
+enum ViewMode { PCB, SCHEMATIC }
 
+var current_mode: MODE = MODE.CARRER
 var reaserch_points: int
 var money: float
 
@@ -21,6 +23,12 @@ var CableColor: Color = Color(1.0, 0.0, 0.0, 1.0):
 	set(value):
 		CableColor = value
 		cableLayerChanged.emit(value)
+
+var current_view: ViewMode = ViewMode.PCB:
+	set(value):
+		if current_view != value:
+			current_view = value
+			view_mode_changed.emit(current_view == ViewMode.SCHEMATIC)
 
 var selected_component: Component
 
@@ -34,6 +42,8 @@ const components_paths: Dictionary = {
 	"capacitor_100n_cer": preload("res://components/component_resources/capacitors/capacitor_100n_cer.tres"),
 	"capacitor_10n_cer": preload("res://components/component_resources/capacitors/capacitor_10n_cer.tres"),
 	"capacitor_10u_elec": preload("res://components/component_resources/capacitors/capacitor_10u_elec.tres"),
+	"capacitor_100u_elec": preload("res://components/component_resources/capacitors/capacitor_100u_elec.tres"),
+	"capacitor_470u_elec": preload("res://components/component_resources/capacitors/capacitor_470u_elec.tres"),
 	"inductor_10u": preload("res://components/component_resources/inductors/inductor_10u.tres"),
 	"inductor_100u": preload("res://components/component_resources/inductors/inductor_100u.tres"),
 	"inductor_1m": preload("res://components/component_resources/inductors/inductor_1m.tres"),
@@ -43,7 +53,6 @@ const components_paths: Dictionary = {
 	"led_green_5mm": preload("res://components/component_resources/LED/Green LED (5mm).tres"),
 	"led_red_5mm": preload("res://components/component_resources/LED/Red LED (5mm).tres"),
 	"battery_5v": preload("res://components/component_resources/Power/5V Battery (USB-style).tres"),
-	"ground": preload("res://components/component_resources/Power/Ground.tres"),
 	"switch_pushbutton": preload("res://components/component_resources/Switches/Pushbutton Switch.tres"),
 	"switch_toggle": preload("res://components/component_resources/Switches/Toggle Switch.tres")
 }
@@ -208,3 +217,6 @@ func make_box(bg: Color, border: Color, border_w: int, radius: int, shadow: bool
 		box.shadow_size = 2
 		box.shadow_offset = Vector2(2, 2)
 	return box
+
+func toggle_view_mode() -> void:
+	current_view = ViewMode.SCHEMATIC if current_view == ViewMode.PCB else ViewMode.PCB

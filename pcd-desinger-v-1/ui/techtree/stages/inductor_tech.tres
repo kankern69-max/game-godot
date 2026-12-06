@@ -7,7 +7,7 @@
 script = ExtResource("1_t6gf5")
 id = "inductor_tech"
 title = "Indoctors"
-img_atlas = Vector2i(444, 0)
+img_atlas = Vector2i(192, 0)
 img_size = Vector2(16, 21)
 aquired_techs = Array[ExtResource("1_t6gf5")]([ExtResource("2_vjmrb")])
 unlocked_components = Array[String](["inductor_10u", "inductor_100u", "inductor_1m"])

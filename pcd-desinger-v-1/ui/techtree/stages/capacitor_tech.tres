@@ -7,7 +7,7 @@
 script = ExtResource("1_u48wg")
 id = "capacitor_tech"
 title = "Capacitors"
-img_atlas = Vector2i(349, 0)
+img_atlas = Vector2i(97, 0)
 img_size = Vector2(16, 24)
 aquired_techs = Array[ExtResource("1_u48wg")]([ExtResource("2_af1n0")])
 unlocked_components = Array[String](["capacitor_10n_cer", "capacitor_100n_cer"])

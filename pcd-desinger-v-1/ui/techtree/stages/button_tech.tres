@@ -7,7 +7,7 @@
 script = ExtResource("1_v3j7d")
 id = "button_tech"
 title = "Pushbutton"
-img_atlas = Vector2i(563, 2)
+img_atlas = Vector2i(287, 0)
 img_size = Vector2(8, 6)
 aquired_techs = Array[ExtResource("1_v3j7d")]([ExtResource("2_vbseg")])
 unlocked_components = Array[String](["switch_pushbutton"])

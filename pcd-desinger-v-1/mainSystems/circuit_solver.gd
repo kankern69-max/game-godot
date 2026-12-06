@@ -9,6 +9,7 @@ const I_EPS := 1e-6
 static var last_net_voltages: PackedFloat64Array = PackedFloat64Array()
 static var last_cable_nets: Dictionary = {}
 static var last_pin_nets: Dictionary = {}
+static var schematic_pin_nets: Dictionary = {}
 
 class Elem:
 	var a: int
@@ -56,8 +57,11 @@ func _run(tree: SceneTree) -> Dictionary:
 
 	var cable_id := {}
 	var cable_pts := {}
+	var is_sch := Global.current_view == Global.ViewMode.SCHEMATIC
 	for cable in cables:
 		if not is_instance_valid(cable):
+			continue
+		if (_layer(cable) == "schematic") != is_sch:
 			continue
 		cable_id[cable] = _make()
 		cable_pts[cable] = _cable_points(cable)
@@ -242,7 +246,8 @@ func _run(tree: SceneTree) -> Dictionary:
 			var root := _find(t)
 			nets.append(net_index.get(root, -1))
 		last_pin_nets[comp] = nets
-	
+	if is_sch:
+		schematic_pin_nets = last_pin_nets.duplicate(true)
 	return problems
 
 func _check_limits(comp: Base_component, i: float, v: float) -> String:
@@ -333,6 +338,21 @@ func _cable_points(cable: Node) -> Array[Vector2]:
 	return pts
 
 func _points_touch(a: Array, b: Array) -> bool:
+	if Global.current_view == Global.ViewMode.SCHEMATIC:
+		if a.is_empty() or b.is_empty():
+			return false
+		var endpoints_a := [a[0], a[a.size() - 1]]
+		var endpoints_b := [b[0], b[b.size() - 1]]
+		for p in endpoints_a:
+			for q in b:
+				if p.distance_to(q) <= TOUCH_RADIUS:
+					return true
+		for p in endpoints_b:
+			for q in a:
+				if p.distance_to(q) <= TOUCH_RADIUS:
+					return true
+		return false
+
 	for p in a:
 		for q in b:
 			if p.distance_to(q) <= TOUCH_RADIUS:

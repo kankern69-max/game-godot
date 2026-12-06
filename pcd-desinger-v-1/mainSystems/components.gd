@@ -11,9 +11,14 @@ var placing: bool = false
 var erasing: bool = false
 var selecting: bool = false
 var ghost: Base_component = null
-var occupied: Dictionary = {}
+var pcb_occupied: Dictionary = {}
+var sch_occupied: Dictionary = {}
+var occupied: Dictionary:
+	get:
+		return sch_occupied if Global.current_view == Global.ViewMode.SCHEMATIC else pcb_occupied
 var placed_components: Array[Base_component] = []
 var current_rotation_steps: int = 0
+
 
 func _ready() -> void:
 	Global.toolChanged.connect(_on_tool_changed)
@@ -97,6 +102,7 @@ func _rotate_placed_component(comp: Base_component) -> void:
 		comp.rotation = new_steps * (PI * 0.5)
 		_mark_occupied(origin_cell, new_footprint, comp)
 		Base_component.update_all_circuits.call_deferred(get_tree())
+		get_tree().call_group("cables_manager", "queue_redraw")
 	else:
 		comp.rotation_steps = old_steps
 		for cell in old_cells:
@@ -138,6 +144,7 @@ func _try_place() -> void:
 	
 	Global.componentPlaced.emit()
 	Base_component.update_all_circuits.call_deferred(get_tree())
+	get_tree().call_group("cables_manager", "queue_redraw")
 
 func remove_component(comp: Base_component) -> void:
 	if comp not in placed_components:
@@ -149,6 +156,7 @@ func remove_component(comp: Base_component) -> void:
 	comp.queue_free()
 	Global.componentPlaced.emit()
 	Base_component.update_all_circuits.call_deferred(get_tree())
+	get_tree().call_group("cables_manager", "queue_redraw")
 
 func _erase_component_at(pos: Vector2) -> void:
 	var localPos = pos - boardOffset

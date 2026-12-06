@@ -17,26 +17,33 @@ var is_ghost: bool = false
 var rotation_steps: int = 0
 const TOUCH_RADIUS: float = 6.0 
 
+var pcb_position: Vector2
+var pcb_rotation_steps: int = 0
+var sch_position: Vector2
+var sch_rotation_steps: int = 0
+var _designator_label: Label = null
+
 func _ready():
 	if not component_data:
 		push_error("No component_data assigned to %s" % name)
 		return
 	
-	var texture = atlas.duplicate()
-	texture.region = Rect2(component_data.atlas_coords, component_data.footprint)
-	sprite.texture = texture
-	sprite.centered = false
-	sprite.offset = - Vector2(component_data.pin_offset)
+	pcb_position = position
+	pcb_rotation_steps = rotation_steps
+	sch_position = position
+	sch_rotation_steps = rotation_steps
+	
+	_setup_glow_overlay()
+	_setup_designator_label()
+	Global.view_mode_changed.connect(_on_view_mode_changed)
+	_apply_view_transform(Global.current_view == Global.ViewMode.SCHEMATIC)
 	
 	if component_data.component_type == Component.type.switch:
 		var s_type = component_data.get("switch_type") if "switch_type" in component_data else "Toggle"
 		if s_type == "PushButton":
 			is_closed = false
 	
-	
-	_setup_glow_overlay()
 	update_visuals()
-	add_to_group("circuit_components")
 	if not is_ghost:
 		add_to_group("circuit_components")
 		update_all_circuits.call_deferred(get_tree())
@@ -143,18 +150,20 @@ func get_pin_positions_global() -> Array[Vector2]:
 		pins.append(global_position)
 		return pins
 
+	if Global.current_view == Global.ViewMode.SCHEMATIC and _has_custom_schematic_symbol():
+		var pin0: Vector2 = component_data.symbol_pin_offsets[0] if component_data.symbol_pin_offsets.size() > 0 else Vector2.ZERO
+		for pin_off in component_data.symbol_pin_offsets:
+			pins.append(to_global(pin_off - pin0))
+		return pins
+
 	var fp = Vector2(component_data.footprint)
 	var offset = Vector2(component_data.pin_offset)
-	
 	var pin_y: float = fp.y * 0.5
 	if fp.y > fp.x or component_data is Diode or component_data.component_type == Component.type.diode:
 		pin_y = fp.y
 
-	var left_pin_local = Vector2(0.0, pin_y) - offset
-	var right_pin_local = Vector2(fp.x, pin_y) - offset
-
-	pins.append(to_global(left_pin_local)) 
-	pins.append(to_global(right_pin_local)) 
+	pins.append(to_global(Vector2(0.0, pin_y) - offset))
+	pins.append(to_global(Vector2(fp.x, pin_y) - offset))
 	return pins
 
 func _get_resistance() -> float:
@@ -210,3 +219,80 @@ func rotate_component() -> void:
 	rotation = rotation_steps * (PI * 0.5)
 	if is_instance_valid(_glow_overlay):
 		_glow_overlay.rotation = 0
+
+func _setup_designator_label() -> void:
+	_designator_label = Label.new()
+	_designator_label.add_theme_font_size_override("font_size", 14)
+	_designator_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_designator_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_designator_label.visible = false
+	
+	var ui_layer := get_tree().root.find_child("UI", true, false)
+	if ui_layer is CanvasLayer:
+		ui_layer.add_child(_designator_label)
+	else:
+		add_child(_designator_label)
+
+func _on_view_mode_changed(is_schematic: bool) -> void:
+	if is_schematic:
+		pcb_position = position
+		pcb_rotation_steps = rotation_steps
+	else:
+		sch_position = position
+		sch_rotation_steps = rotation_steps
+	
+	_apply_view_transform(is_schematic)
+
+func _apply_view_transform(is_schematic: bool) -> void:
+	position = sch_position if is_schematic else pcb_position
+	rotation_steps = sch_rotation_steps if is_schematic else pcb_rotation_steps
+	rotation = rotation_steps * (PI * 0.5)
+	
+	var texture = atlas.duplicate()
+	if is_schematic and _has_custom_schematic_symbol():
+		texture.region = Rect2(component_data.symbol_atlas_coords, component_data.symbol_size)
+		var pin0: Vector2 = component_data.symbol_pin_offsets[0] if component_data.symbol_pin_offsets.size() > 0 else Vector2.ZERO
+		sprite.offset = -pin0
+	else:
+		texture.region = Rect2(component_data.atlas_coords, component_data.footprint)
+		sprite.offset = -Vector2(component_data.pin_offset)
+	
+	if is_instance_valid(_designator_label):
+		_designator_label.text = component_data.component_name
+		_designator_label.visible = is_schematic
+	
+	sprite.visible = true
+	sprite.texture = texture
+	sprite.centered = false
+	if is_instance_valid(_glow_overlay):
+		_glow_overlay.visible = false
+	queue_redraw()
+
+func _has_custom_schematic_symbol() -> bool:
+	return component_data != null and ("use_custom_symbol_sprite" in component_data) and component_data.use_custom_symbol_sprite
+
+func _process(_delta: float) -> void:
+	if not is_instance_valid(_designator_label) or not _designator_label.visible:
+		return
+	
+	var cam_zoom: float = get_viewport().get_canvas_transform().get_scale().x
+	
+	var scaled_font_size: int = clampi(int(round(5.0 * cam_zoom)), 5, 14)
+	_designator_label.add_theme_font_size_override("font_size", scaled_font_size)
+	
+	var sym_size := Vector2(component_data.symbol_size) if _has_custom_schematic_symbol() else Vector2(component_data.footprint)
+	var half_h := (sym_size.x * 0.5) if (rotation_steps % 2 == 1) else (sym_size.y * 0.5)
+	var world_anchor: Vector2 = global_position + Vector2(0.0, -half_h - 1.5)
+	
+	var screen_anchor: Vector2 = get_viewport().get_canvas_transform() * world_anchor
+	_designator_label.reset_size()
+	_designator_label.position = screen_anchor - Vector2(_designator_label.size.x * 0.5, _designator_label.size.y)
+	
+	var col := Color(0.85, 0.35, 0.35) if Global.current_theme_name == "kicad_dark" else (
+		Color(0.10, 0.20, 0.55) if Global.current_theme_name == "retro" else Color(0.55, 0.0, 0.0)
+	)
+	_designator_label.add_theme_color_override("font_color", col)
+
+func _exit_tree() -> void:
+	if is_instance_valid(_designator_label):
+		_designator_label.queue_free()
