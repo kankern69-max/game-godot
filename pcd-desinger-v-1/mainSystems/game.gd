@@ -94,12 +94,7 @@ func expand_board(percentage: float = 0.10) -> void:
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
-		if event.physical_keycode == KEY_F11 or event.keycode == KEY_F11:
-			toggle_fullscreen()
-		elif event.physical_keycode == KEY_TAB or event.keycode == KEY_TAB:
-			Global.cycle_theme()
-			get_viewport().set_input_as_handled()
-		elif event.physical_keycode == KEY_F5 or event.keycode == KEY_F5:
+		if event.physical_keycode == KEY_F5 or event.keycode == KEY_F5:
 			Global.toggle_view_mode()
 			Base_component.update_all_circuits.call_deferred(get_tree())
 			get_viewport().set_input_as_handled()

@@ -6,6 +6,7 @@
 [ext_resource type="Script" uid="uid://bu6ni2tayppp7" path="res://ui/scripts/quit.gd" id="3_8uxxo"]
 [ext_resource type="Script" uid="uid://c4rvtcc4carij" path="res://ui/scripts/credits.gd" id="4_ei257"]
 [ext_resource type="Texture2D" uid="uid://cqxea3bv1b76h" path="res://ui/assets/PCB_Logo_2.png" id="5_8uxxo"]
+[ext_resource type="Script" uid="uid://5iw3jt4ntpml" path="res://ui/settings_panel.gd" id="7_p8ri8"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_wk0pr"]
 bg_color = Color(0.039215688, 0.21960784, 0.12156863, 1)
@@ -89,43 +90,6 @@ corner_detail = 20
 expand_margin_left = 80.0
 expand_margin_right = 80.0
 
-[sub_resource type="Animation" id="Animation_rmr83"]
-length = 0.001
-tracks/0/type = "value"
-tracks/0/imported = false
-tracks/0/enabled = true
-tracks/0/path = NodePath("TextureRect:position")
-tracks/0/interp = 1
-tracks/0/loop_wrap = true
-tracks/0/keys = {
-"times": PackedFloat32Array(0),
-"transitions": PackedFloat32Array(4.924576),
-"update": 0,
-"values": [Vector2(-2, 1080)]
-}
-
-[sub_resource type="Animation" id="Animation_wk0pr"]
-resource_name = "fade_out"
-length = 1.0666667
-tracks/0/type = "value"
-tracks/0/imported = false
-tracks/0/enabled = true
-tracks/0/path = NodePath("TextureRect:position")
-tracks/0/interp = 1
-tracks/0/loop_wrap = true
-tracks/0/keys = {
-"times": PackedFloat32Array(0, 1),
-"transitions": PackedFloat32Array(2.0705302, 4.594792),
-"update": 0,
-"values": [Vector2(0, 1080), Vector2(0, -2000)]
-}
-
-[sub_resource type="AnimationLibrary" id="AnimationLibrary_rmr83"]
-_data = {
-&"RESET": SubResource("Animation_rmr83"),
-&"fade_out": SubResource("Animation_wk0pr")
-}
-
 [node name="Main Menu" type="Control" unique_id=1019774288]
 layout_mode = 3
 anchors_preset = 15
@@ -134,15 +98,6 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_06t4h")
-
-[node name="Button_Manager" type="Control" parent="." unique_id=2058831974]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
 
 [node name="Start" type="Button" parent="." unique_id=488644684]
 layout_mode = 1
@@ -182,7 +137,7 @@ theme_override_styles/hover = SubResource("StyleBoxFlat_t7e0r")
 text = "Quit"
 script = ExtResource("3_8uxxo")
 
-[node name="Credits" type="Button" parent="." unique_id=1210527748]
+[node name="Settings" type="Button" parent="." unique_id=1210527748]
 layout_mode = 1
 anchors_preset = 6
 anchor_left = 1.0
@@ -198,7 +153,7 @@ grow_vertical = 2
 theme_override_styles/normal = SubResource("StyleBoxFlat_fu7sn")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_t7e0r")
 theme_override_styles/hover = SubResource("StyleBoxFlat_t7e0r")
-text = "Credits"
+text = "Settings"
 script = ExtResource("4_ei257")
 
 [node name="Klikkerdeklik" type="AudioStreamPlayer2D" parent="." unique_id=1598779239]
@@ -211,23 +166,171 @@ rotation = -6.2831855
 scale = Vector2(1.2906717, 0.99655145)
 texture = ExtResource("5_8uxxo")
 
-[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=1325700215]
-libraries/ = SubResource("AnimationLibrary_rmr83")
-
-[node name="TextureRect" type="TextureRect" parent="." unique_id=416726619]
+[node name="Panel" type="Panel" parent="." unique_id=1829843365]
+visible = false
 layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = -2.0
-offset_top = 1080.0
-offset_right = -412.0
-offset_bottom = 923.0
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -400.0
+offset_top = -400.0
+offset_right = 400.0
+offset_bottom = 400.0
 grow_horizontal = 2
 grow_vertical = 2
-texture = ExtResource("5_8uxxo")
-expand_mode = 1
+script = ExtResource("7_p8ri8")
+
+[node name="VBoxContainer" type="VBoxContainer" parent="Panel" unique_id=1400152355]
+custom_minimum_size = Vector2(740, 740)
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -69.5
+offset_top = -61.5
+offset_right = 69.5
+offset_bottom = 61.5
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 15
+
+[node name="Title" type="Label" parent="Panel/VBoxContainer" unique_id=1531385087]
+layout_mode = 2
+theme_override_font_sizes/font_size = 40
+text = "Settings"
+
+[node name="ColorRect" type="ColorRect" parent="Panel/VBoxContainer" unique_id=1812879760]
+custom_minimum_size = Vector2(740, 2)
+layout_mode = 2
+
+[node name="Display & Visuals" type="VBoxContainer" parent="Panel/VBoxContainer" unique_id=91965927]
+layout_mode = 2
+theme_override_constants/separation = 15
+
+[node name="Label" type="Label" parent="Panel/VBoxContainer/Display & Visuals" unique_id=1531030543]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "Display & Visuals"
+
+[node name="Theme" type="Label" parent="Panel/VBoxContainer/Display & Visuals" unique_id=1579059092]
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "     Theme:"
+vertical_alignment = 1
+
+[node name="OptionButton" type="OptionButton" parent="Panel/VBoxContainer/Display & Visuals/Theme" unique_id=254024427]
+layout_mode = 0
+offset_left = 200.0
+offset_right = 286.0
+offset_bottom = 36.0
+theme_override_font_sizes/font_size = 20
+selected = 0
+item_count = 3
+popup/item_0/text = "Retro"
+popup/item_0/id = 0
+popup/item_1/text = "Dark"
+popup/item_1/id = 1
+popup/item_2/text = "Light"
+popup/item_2/id = 2
+
+[node name="Window" type="Label" parent="Panel/VBoxContainer/Display & Visuals" unique_id=1741281745]
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "     Fullscreen:"
+vertical_alignment = 1
+
+[node name="OptionButton" type="CheckBox" parent="Panel/VBoxContainer/Display & Visuals/Window" unique_id=247841904]
+layout_mode = 0
+offset_left = 200.0
+offset_right = 224.0
+offset_bottom = 24.0
+scale = Vector2(1.5, 1.5)
+theme_override_font_sizes/font_size = 20
+
+[node name="Audio" type="VBoxContainer" parent="Panel/VBoxContainer" unique_id=279099787]
+layout_mode = 2
+theme_override_constants/separation = 15
+
+[node name="ColorRect2" type="ColorRect" parent="Panel/VBoxContainer/Audio" unique_id=1776659300]
+custom_minimum_size = Vector2(740, 2)
+layout_mode = 2
+
+[node name="Label" type="Label" parent="Panel/VBoxContainer/Audio" unique_id=2084373004]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "Audio"
+
+[node name="Master" type="Label" parent="Panel/VBoxContainer/Audio" unique_id=1800591669]
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "     Master:"
+vertical_alignment = 1
+
+[node name="HSlider" type="HSlider" parent="Panel/VBoxContainer/Audio/Master" unique_id=453020470]
+layout_mode = 0
+offset_left = 200.0
+offset_right = 740.0
+offset_bottom = 36.0
+
+[node name="Gameplay & Controls" type="VBoxContainer" parent="Panel/VBoxContainer" unique_id=1408277642]
+layout_mode = 2
+theme_override_constants/separation = 15
+
+[node name="ColorRect2" type="ColorRect" parent="Panel/VBoxContainer/Gameplay & Controls" unique_id=1516868990]
+custom_minimum_size = Vector2(740, 2)
+layout_mode = 2
+
+[node name="Label" type="Label" parent="Panel/VBoxContainer/Gameplay & Controls" unique_id=1036899967]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "Gameplay & Controls"
+
+[node name="Autosave" type="Label" parent="Panel/VBoxContainer/Gameplay & Controls" unique_id=1658656930]
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "     Autosave:"
+vertical_alignment = 1
+
+[node name="OptionButton" type="CheckBox" parent="Panel/VBoxContainer/Gameplay & Controls/Autosave" unique_id=1471166339]
+layout_mode = 0
+offset_left = 200.0
+offset_right = 224.0
+offset_bottom = 24.0
+scale = Vector2(1.5, 1.5)
+theme_override_font_sizes/font_size = 20
+button_pressed = true
+
+[node name="Controls" type="Label" parent="Panel/VBoxContainer/Gameplay & Controls" unique_id=1078034562]
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "     Controls:"
+vertical_alignment = 1
+
+[node name="OptionButton" type="Button" parent="Panel/VBoxContainer/Gameplay & Controls/Controls" unique_id=1022090196]
+layout_mode = 0
+offset_left = 200.0
+offset_right = 330.0
+offset_bottom = 36.0
+theme_override_font_sizes/font_size = 20
+text = "Edit controls"
+
+[node name="Button" type="Button" parent="Panel" unique_id=757323366]
+layout_mode = 0
+offset_left = 720.0
+offset_top = 739.0
+offset_right = 770.0
+offset_bottom = 770.0
+text = "Close"
 
 [connection signal="pressed" from="Start" to="." method="_on_start_pressed"]
 [connection signal="pressed" from="Quit" to="." method="_on_quit_pressed"]
-[connection signal="pressed" from="Credits" to="." method="_on_credits_pressed"]
+[connection signal="pressed" from="Settings" to="." method="_on_credits_pressed"]

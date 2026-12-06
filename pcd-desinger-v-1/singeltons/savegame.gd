@@ -264,6 +264,9 @@ func save_settings() -> void:
 	var cfg := ConfigFile.new()
 	cfg.load(SETTINGS_PATH)
 	cfg.set_value("display", "theme", Global.current_theme_name)
+	cfg.set_value("display", "fullscreen", Global.is_fullscreen)
+	cfg.set_value("audio", "master_volume", Global.master_volume)
+	cfg.set_value("gameplay", "autosave", Global.autosave_setting)
 	cfg.save(SETTINGS_PATH)
 
 func load_settings() -> void:
@@ -272,6 +275,17 @@ func load_settings() -> void:
 		var saved_theme: String = cfg.get_value("display", "theme", "retro")
 		if Global.THEMES.has(saved_theme):
 			Global.current_theme_name = saved_theme
+		
+		Global.is_fullscreen = cfg.get_value("display", "fullscreen", false)
+		Global.master_volume = cfg.get_value("audio", "master_volume", 1.0)
+		Global.autosave_setting = cfg.get_value("gameplay", "autosave", true)
+	
+	DisplayServer.window_set_mode(
+		DisplayServer.WINDOW_MODE_FULLSCREEN if Global.is_fullscreen else DisplayServer.WINDOW_MODE_WINDOWED
+	)
+	AudioServer.set_bus_volume_db(0, linear_to_db(Global.master_volume))
+	AudioServer.set_bus_mute(0, Global.master_volume <= 0.001)
+	autosave_enabled = Global.autosave_setting
 
 func _get_components_manager() -> Node:
 	var game := get_tree().current_scene

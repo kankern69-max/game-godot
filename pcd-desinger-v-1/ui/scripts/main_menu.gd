@@ -3,7 +3,7 @@ extends Control
 var _retro_btn_styles: Dictionary = {}
 
 func _ready() -> void:
-	for btn_name in ["Start", "Quit", "Credits"]:
+	for btn_name in ["Start", "Quit", "Settings"]:
 		var btn := get_node_or_null(btn_name) as Button
 		if btn:
 			_retro_btn_styles[btn_name] = {
@@ -15,12 +15,6 @@ func _ready() -> void:
 	Global.theme_changed.connect(_apply_theme)
 	_apply_theme()
 
-func _unhandled_key_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo:
-		if event.physical_keycode == KEY_F1 or event.keycode == KEY_F1:
-			Global.cycle_theme()
-			get_viewport().set_input_as_handled()
-
 func _draw() -> void:
 	var a := Global.get_active_theme()
 	draw_rect(Rect2(Vector2.ZERO, size), a["bg"])
@@ -31,7 +25,7 @@ func _apply_theme() -> void:
 	var a := Global.get_active_theme()
 
 	if is_retro:
-		for btn_name in ["Start", "Quit", "Credits"]:
+		for btn_name in ["Start", "Quit", "Settings"]:
 			var btn := get_node_or_null(btn_name) as Button
 			if btn and _retro_btn_styles.has(btn_name):
 				var orig: Dictionary = _retro_btn_styles[btn_name]
@@ -47,7 +41,7 @@ func _apply_theme() -> void:
 	var hover := Global.make_box(a["menu_btn_hover"], a["menu_btn_border"], 2, 10)
 	var pressed := Global.make_box(a["menu_btn_pressed"], a["menu_btn_border"], 2, 10)
 
-	for btn_name in ["Start", "Quit", "Credits"]:
+	for btn_name in ["Start", "Quit", "Settings"]:
 		var btn := get_node_or_null(btn_name) as Button
 		if btn:
 			btn.add_theme_stylebox_override("normal", normal)
@@ -64,10 +58,10 @@ func _on_start_pressed() -> void:
 	if get_tree():
 		get_tree().call_deferred("change_scene_to_file", "res://ui/SaveMenu.tscn")
 		
-		
 func _on_credits_pressed() -> void:
 	if has_node("Klikkerdeklik"):
 		$Klikkerdeklik.play()
+	$Panel.visible = true
 		
 func _on_quit_pressed() -> void:
 		if has_node("Klikkerdeklik"):

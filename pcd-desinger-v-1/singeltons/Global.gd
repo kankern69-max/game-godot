@@ -19,6 +19,10 @@ var current_mode: MODE = MODE.CARRER
 var reaserch_points: int
 var money: float
 
+var is_fullscreen: bool = false
+var master_volume: float = 1.0
+var autosave_setting: bool = true
+
 var CableColor: Color = Color(1.0, 0.0, 0.0, 1.0):
 	set(value):
 		CableColor = value

@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://cugnumlqoxjfc"]
 
 [ext_resource type="Script" uid="uid://sfue8s0k5brh" path="res://ui/scripts/pause_menu.gd" id="1_ejwgg"]
+[ext_resource type="Script" uid="uid://5iw3jt4ntpml" path="res://ui/settings_panel.gd" id="2_ejwgg"]
 
 [node name="PauseMenu" type="Control" unique_id=521711164]
 process_mode = 3
@@ -43,12 +44,28 @@ anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
 offset_left = -35.0
-offset_top = -46.5
+offset_top = -70.0
 offset_right = 35.0
-offset_bottom = -15.5
+offset_bottom = -39.0
 grow_horizontal = 2
 grow_vertical = 2
 text = "Resume"
+
+[node name="Settings" type="Button" parent="Panel" unique_id=163521198]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -35.0
+offset_top = -15.5
+offset_right = 35.0
+offset_bottom = 15.5
+grow_horizontal = 2
+grow_vertical = 2
+text = "Settings
+"
 
 [node name="Button" type="Button" parent="Panel" unique_id=893924582]
 layout_mode = 1
@@ -58,12 +75,178 @@ anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
 offset_left = -48.0
-offset_top = 15.5
+offset_top = 40.0
 offset_right = 48.0
-offset_bottom = 46.5
+offset_bottom = 71.0
 grow_horizontal = 2
 grow_vertical = 2
 text = "Main menu"
 
+[node name="Settings" type="Panel" parent="." unique_id=1360856528]
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -400.0
+offset_top = -400.0
+offset_right = 400.0
+offset_bottom = 400.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("2_ejwgg")
+
+[node name="VBoxContainer" type="VBoxContainer" parent="Settings" unique_id=1201532652]
+custom_minimum_size = Vector2(740, 740)
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -69.5
+offset_top = -61.5
+offset_right = 69.5
+offset_bottom = 61.5
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 15
+
+[node name="Title" type="Label" parent="Settings/VBoxContainer" unique_id=419521668]
+layout_mode = 2
+theme_override_font_sizes/font_size = 40
+text = "Settings"
+
+[node name="ColorRect" type="ColorRect" parent="Settings/VBoxContainer" unique_id=409661032]
+custom_minimum_size = Vector2(740, 2)
+layout_mode = 2
+
+[node name="Display & Visuals" type="VBoxContainer" parent="Settings/VBoxContainer" unique_id=234758243]
+layout_mode = 2
+theme_override_constants/separation = 15
+
+[node name="Label" type="Label" parent="Settings/VBoxContainer/Display & Visuals" unique_id=1454783647]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "Display & Visuals"
+
+[node name="Theme" type="Label" parent="Settings/VBoxContainer/Display & Visuals" unique_id=388081011]
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "     Theme:"
+vertical_alignment = 1
+
+[node name="OptionButton" type="OptionButton" parent="Settings/VBoxContainer/Display & Visuals/Theme" unique_id=1715531122]
+layout_mode = 0
+offset_left = 200.0
+offset_right = 286.0
+offset_bottom = 36.0
+theme_override_font_sizes/font_size = 20
+selected = 0
+item_count = 3
+popup/item_0/text = "Retro"
+popup/item_0/id = 0
+popup/item_1/text = "Dark"
+popup/item_1/id = 1
+popup/item_2/text = "Light"
+popup/item_2/id = 2
+
+[node name="Window" type="Label" parent="Settings/VBoxContainer/Display & Visuals" unique_id=195301829]
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "     Fullscreen:"
+vertical_alignment = 1
+
+[node name="OptionButton" type="CheckBox" parent="Settings/VBoxContainer/Display & Visuals/Window" unique_id=566548607]
+layout_mode = 0
+offset_left = 200.0
+offset_right = 224.0
+offset_bottom = 24.0
+scale = Vector2(1.5, 1.5)
+theme_override_font_sizes/font_size = 20
+
+[node name="Audio" type="VBoxContainer" parent="Settings/VBoxContainer" unique_id=866441327]
+layout_mode = 2
+theme_override_constants/separation = 15
+
+[node name="ColorRect2" type="ColorRect" parent="Settings/VBoxContainer/Audio" unique_id=941339414]
+custom_minimum_size = Vector2(740, 2)
+layout_mode = 2
+
+[node name="Label" type="Label" parent="Settings/VBoxContainer/Audio" unique_id=1356625715]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "Audio"
+
+[node name="Master" type="Label" parent="Settings/VBoxContainer/Audio" unique_id=953129764]
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "     Master:"
+vertical_alignment = 1
+
+[node name="HSlider" type="HSlider" parent="Settings/VBoxContainer/Audio/Master" unique_id=797175737]
+layout_mode = 0
+offset_left = 200.0
+offset_right = 740.0
+offset_bottom = 36.0
+
+[node name="Gameplay & Controls" type="VBoxContainer" parent="Settings/VBoxContainer" unique_id=1305807088]
+layout_mode = 2
+theme_override_constants/separation = 15
+
+[node name="ColorRect2" type="ColorRect" parent="Settings/VBoxContainer/Gameplay & Controls" unique_id=664097290]
+custom_minimum_size = Vector2(740, 2)
+layout_mode = 2
+
+[node name="Label" type="Label" parent="Settings/VBoxContainer/Gameplay & Controls" unique_id=68484885]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "Gameplay & Controls"
+
+[node name="Autosave" type="Label" parent="Settings/VBoxContainer/Gameplay & Controls" unique_id=1278856378]
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "     Autosave:"
+vertical_alignment = 1
+
+[node name="OptionButton" type="CheckBox" parent="Settings/VBoxContainer/Gameplay & Controls/Autosave" unique_id=866203117]
+layout_mode = 0
+offset_left = 200.0
+offset_right = 224.0
+offset_bottom = 24.0
+scale = Vector2(1.5, 1.5)
+theme_override_font_sizes/font_size = 20
+button_pressed = true
+
+[node name="Controls" type="Label" parent="Settings/VBoxContainer/Gameplay & Controls" unique_id=447704186]
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "     Controls:"
+vertical_alignment = 1
+
+[node name="OptionButton" type="Button" parent="Settings/VBoxContainer/Gameplay & Controls/Controls" unique_id=461526699]
+layout_mode = 0
+offset_left = 200.0
+offset_right = 330.0
+offset_bottom = 36.0
+theme_override_font_sizes/font_size = 20
+text = "Edit controls"
+
+[node name="Button" type="Button" parent="Settings" unique_id=442571120]
+layout_mode = 0
+offset_left = 720.0
+offset_top = 739.0
+offset_right = 770.0
+offset_bottom = 770.0
+text = "Close"
+
 [connection signal="pressed" from="Panel/Resume" to="." method="_on_resume_pressed"]
+[connection signal="pressed" from="Panel/Settings" to="." method="_on_settings_pressed"]
 [connection signal="pressed" from="Panel/Button" to="." method="_on_button_pressed"]
