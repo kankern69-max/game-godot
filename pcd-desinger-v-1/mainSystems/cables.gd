@@ -1292,11 +1292,11 @@ func get_layer_by_key(key: String) -> Node2D:
 func _get_schematic_wire_color() -> Color:
 	match Global.current_theme_name:
 		"kicad_dark":
-			return Color(0.20, 0.85, 0.35) # Bright green on dark blueprint
+			return Color(0.20, 0.85, 0.35)
 		"retro":
-			return Color(0.0, 0.25, 0.75)  # Classic drafting blue on green/paper
+			return Color(0.0, 0.25, 0.75)
 		_:
-			return Color(0.0, 0.52, 0.0)   # KiCad light green
+			return Color(0.0, 0.52, 0.0)
 
 func _draw_pcb_ratsnest() -> void:
 	if CircuitSolver.schematic_pin_nets.is_empty():

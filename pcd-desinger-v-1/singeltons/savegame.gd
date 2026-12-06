@@ -97,30 +97,38 @@ func delete_slot(slot: int) -> void:
 
 func _collect_state() -> Dictionary:
 	var comp_list: Array[Dictionary] = []
-	var comp_mgr := get_tree().root.find_child("components", true, false)
-	if comp_mgr and "placed_components" in comp_mgr:
-		for comp in comp_mgr.placed_components:
-			if not is_instance_valid(comp) or comp.is_queued_for_deletion() or not comp.component_data:
-				continue
-			if Global.current_view == Global.ViewMode.SCHEMATIC:
-				comp.sch_position = comp.position
-				comp.sch_rotation_steps = comp.rotation_steps
-			else:
-				comp.pcb_position = comp.position
-				comp.pcb_rotation_steps = comp.rotation_steps
-			
-			comp_list.append({
-				"id": comp.component_data.component_id,
-				"res_path": comp.component_data.resource_path,
-				"pcb_pos": comp.pcb_position,
-				"pcb_rot": comp.pcb_rotation_steps,
-				"sch_pos": comp.sch_position,
-				"sch_rot": comp.sch_rotation_steps,
-				"is_closed": comp.get("is_closed") if "is_closed" in comp else false,
-			})
+	var comp_mgr := _get_components_manager()
+	var nodes_to_save: Array = []
+	
+	if comp_mgr and "placed_components" in comp_mgr and not comp_mgr.placed_components.is_empty():
+		nodes_to_save = comp_mgr.placed_components
+	else:
+		nodes_to_save = get_tree().get_nodes_in_group("circuit_components")
+
+	for comp in nodes_to_save:
+		if not is_instance_valid(comp) or comp.is_queued_for_deletion() or comp.get("is_ghost") == true:
+			continue
+		if not comp.component_data:
+			continue
+		if Global.current_view == Global.ViewMode.SCHEMATIC:
+			comp.sch_position = comp.position
+			comp.sch_rotation_steps = comp.rotation_steps
+		else:
+			comp.pcb_position = comp.position
+			comp.pcb_rotation_steps = comp.rotation_steps
+		
+		comp_list.append({
+			"id": comp.component_data.component_id,
+			"res_path": comp.component_data.resource_path,
+			"pcb_pos": comp.pcb_position,
+			"pcb_rot": comp.pcb_rotation_steps,
+			"sch_pos": comp.sch_position,
+			"sch_rot": comp.sch_rotation_steps,
+			"is_closed": comp.get("is_closed") if "is_closed" in comp else false,
+		})
 
 	var wire_list: Array[Dictionary] = []
-	var cable_mgr := get_tree().root.find_child("cables", true, false)
+	var cable_mgr := _get_cables_manager()
 	if cable_mgr and "SavedCables" in cable_mgr:
 		for cable in cable_mgr.SavedCables:
 			if not is_instance_valid(cable) or cable.is_queued_for_deletion():
@@ -161,18 +169,24 @@ func apply_pending_load() -> void:
 		return
 	Global.pending_load = {}
 
-	var comp_mgr := get_tree().root.find_child("components", true, false)
-	var cable_mgr := get_tree().root.find_child("cables", true, false)
+	var comp_mgr := _get_components_manager()
+	var cable_mgr := _get_cables_manager()
 	if not comp_mgr or not cable_mgr:
+		push_warning("SaveGame: Could not find BuildingGrid/components or BuildingGrid/cables")
 		return
 
 	for c_data in s.get("components", []):
-		var res_path: String = c_data.get("res_path", "")
-		if res_path == "" or not ResourceLoader.exists(res_path):
+		var res := _find_component_resource(c_data.get("res_path", ""), c_data.get("id", ""))
+		if not res:
+			push_warning("SaveGame: Missing component resource for id: " + str(c_data.get("id", "")))
 			continue
-		var res: Component = load(res_path)
+		
 		var comp: Base_component = comp_mgr.component_scene.instantiate()
 		comp.component_data = res
+		comp.position = c_data.get("pcb_pos", Vector2.ZERO)
+		comp.rotation_steps = c_data.get("pcb_rot", 0)
+		comp_mgr.add_child(comp)
+		
 		comp.pcb_position = c_data.get("pcb_pos", Vector2.ZERO)
 		comp.pcb_rotation_steps = c_data.get("pcb_rot", 0)
 		comp.sch_position = c_data.get("sch_pos", comp.pcb_position)
@@ -180,7 +194,6 @@ func apply_pending_load() -> void:
 		if "is_closed" in comp:
 			comp.is_closed = c_data.get("is_closed", false)
 		
-		comp_mgr.add_child(comp)
 		comp_mgr.placed_components.append(comp)
 
 		var saved_view = Global.current_view
@@ -232,7 +245,6 @@ func apply_pending_load() -> void:
 	get_tree().call_group("circuit_components", "_on_view_mode_changed", true)
 	Base_component.update_all_circuits(get_tree())
 	
-	# Switch to the saved view (PCB or Schematic) and update simulation
 	Global.current_view = target_view
 	var is_sch: bool = (target_view == Global.ViewMode.SCHEMATIC)
 	get_tree().call_group("circuit_components", "_on_view_mode_changed", is_sch)
@@ -260,3 +272,37 @@ func load_settings() -> void:
 		var saved_theme: String = cfg.get_value("display", "theme", "retro")
 		if Global.THEMES.has(saved_theme):
 			Global.current_theme_name = saved_theme
+
+func _get_components_manager() -> Node:
+	var game := get_tree().current_scene
+	if game and game.has_node("BuildingGrid/components"):
+		return game.get_node("BuildingGrid/components")
+	return get_tree().root.get_node_or_null("Game/BuildingGrid/components")
+
+func _get_cables_manager() -> Node:
+	var game := get_tree().current_scene
+	if game and game.has_node("BuildingGrid/cables"):
+		return game.get_node("BuildingGrid/cables")
+	return get_tree().root.get_node_or_null("Game/BuildingGrid/cables")
+
+func _find_component_resource(res_path: String, comp_id: String) -> Component:
+	if res_path != "" and ResourceLoader.exists(res_path):
+		var loaded := load(res_path)
+		if loaded is Component:
+			return loaded
+	return _search_component_in_dir("res://components", comp_id)
+
+func _search_component_in_dir(dir_path: String, comp_id: String) -> Component:
+	var dir := DirAccess.open(dir_path)
+	if not dir:
+		return null
+	for file_name in dir.get_files():
+		if file_name.ends_with(".tres"):
+			var res := load(dir_path.path_join(file_name))
+			if res is Component and res.component_id == comp_id:
+				return res
+	for sub_dir in dir.get_directories():
+		var found := _search_component_in_dir(dir_path.path_join(sub_dir), comp_id)
+		if found:
+			return found
+	return null
