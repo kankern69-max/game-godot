@@ -3,10 +3,12 @@ class_name OrderResource
 
 @export var id: String
 @export var title: String
-@export var discription: String
+@export_multiline var discription: String
 @export var requirements: Array[OrderRequirement] = []
 @export var reward_points: int
 @export var reward_money: int
+@export var is_tutorial: bool = false
+@export var next_order_id: String = ""
 
 var buyer_number: int
 var buyer_name: String

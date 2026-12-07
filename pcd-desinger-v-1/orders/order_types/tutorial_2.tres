@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="OrderResource" format=3 uid="uid://b8teciaxonfhp"]
+
+[ext_resource type="Script" uid="uid://dqxuk51wwq3bq" path="res://orders/order_requirement.gd" id="1_req"]
+[ext_resource type="Script" uid="uid://bsoqr4cvbc5i7" path="res://orders/order_resource.gd" id="2_ord"]
+
+[sub_resource type="Resource" id="Req_resistor"]
+script = ExtResource("1_req")
+component_type = 1
+
+[sub_resource type="Resource" id="Req_led"]
+script = ExtResource("1_req")
+component_type = 4
+
+[sub_resource type="Resource" id="Req_switch"]
+script = ExtResource("1_req")
+component_type = 7
+
+[sub_resource type="Resource" id="Req_capacitor"]
+script = ExtResource("1_req")
+component_type = 8
+
+[resource]
+script = ExtResource("2_ord")
+id = "tutorial_2"
+title = "Tutorial 2/2: Capacitor Fade"
+discription = "Add a capacitor in parallel with the LED so it fades out slowly:
+
+1. In Schematic view (F5), place a Capacitor and wire its two pins across the two LED pins.
+2. Press F5 to switch back to PCB view, place the Capacitor, and route its traces (click the top-left color box if you need another layer).
+3. Close the Switch to charge it, then Left-Click the Switch off to watch the LED stay lit!"
+requirements = Array[ExtResource("1_req")]([SubResource("Req_resistor"), SubResource("Req_led"), SubResource("Req_switch"), SubResource("Req_capacitor")])
+reward_points = 3
+reward_money = 25
+is_tutorial = true
+metadata/_custom_type_script = "uid://bsoqr4cvbc5i7"

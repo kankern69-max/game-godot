@@ -5,6 +5,7 @@ const windowSize: Vector2i = Vector2i(1920, 1080)
 var boardSize: Vector2i = Vector2i(640, 400)
 var boardOffset: Vector2 = Vector2((1920 - 640) * 0.5, (1080 - 400) * 0.5)
 
+var _note_font: Font = null
 
 func _ready() -> void:
 	add_to_group("pcb_board")
@@ -29,7 +30,17 @@ func _ready() -> void:
 		
 		await tween.finished
 		FadeOverlay.queue_free()
-
+	
+	if Orders:
+		Orders.order_activated.connect(func(_o): queue_redraw())
+		Orders.order_completed.connect(func(_o): queue_redraw())
+		Orders.orders_changed.connect(queue_redraw)
+		var note_timer := Timer.new()
+		note_timer.wait_time = 0.4
+		note_timer.timeout.connect(queue_redraw)
+		add_child(note_timer)
+		note_timer.start()
+	
 func _apply_current_theme() -> void:
 	var a := Global.get_active_theme()
 	var ui_root = get_node_or_null("UI/Control")
@@ -158,6 +169,7 @@ func _draw() -> void:
 		draw_string(font, tb_pos + Vector2(8, 15), "TITLE:  COOL PCB", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, line_color)
 		draw_string(font, tb_pos + Vector2(8, 37), "DESIGNER:  YOU", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, line_color)
 		draw_string(font, tb_pos + Vector2(122, 37), "REV 1.0", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, line_color)
+		_draw_order_scrap_paper()
 		return
 
 	draw_rect(Rect2(Vector2.ZERO, Vector2(windowSize)), a["bg"])
@@ -179,3 +191,125 @@ func _draw() -> void:
 		var hole_pos = boardOffset + corner
 		draw_circle(hole_pos, 5.0, Color(0.83, 0.69, 0.22))
 		draw_circle(hole_pos, 2.5, a["bg"])
+	
+	_draw_order_scrap_paper()
+
+func _get_note_font() -> Font:
+	if _note_font == null:
+		var sf := SystemFont.new()
+		sf.font_names = PackedStringArray(["Segoe UI", "Arial", "Helvetica", "Sans-Serif"])
+		sf.oversampling = 2.0
+		_note_font = sf
+	return _note_font
+
+func _draw_order_scrap_paper() -> void:
+	if Global.current_mode == Global.MODE.SANDBOX or Orders.active_order == null:
+		return
+
+	var order: OrderResource = Orders.active_order
+	var font := _get_note_font()
+	var pad := 10.0
+	var note_w := 230.0
+	var max_text_w := note_w - pad * 2.0
+
+	# Theme-aware palette
+	var bg_col: Color
+	var border_col: Color
+	var accent_col: Color
+	var title_col: Color
+	var body_col: Color
+	var divider_col: Color
+	var done_col: Color
+	var todo_col: Color
+	var is_retro := false
+
+	match Global.current_theme_name:
+		"kicad_dark":
+			bg_col = Color(0.11, 0.13, 0.17, 0.96)
+			border_col = Color(0.28, 0.34, 0.44, 1.0)
+			accent_col = Color(0.25, 0.65, 0.95, 0.9)
+			title_col = Color(0.92, 0.95, 1.0)
+			body_col = Color(0.75, 0.80, 0.88)
+			divider_col = Color(0.28, 0.34, 0.44, 0.7)
+			done_col = Color(0.30, 0.88, 0.48)
+			todo_col = Color(0.95, 0.42, 0.42)
+		"retro":
+			is_retro = true
+			bg_col = Color(0.98, 0.95, 0.80, 0.96)
+			border_col = Color(0.74, 0.67, 0.48, 1.0)
+			accent_col = Color(0.90, 0.88, 0.78, 0.75)
+			title_col = Color(0.18, 0.14, 0.10)
+			body_col = Color(0.28, 0.23, 0.18)
+			divider_col = Color(0.55, 0.48, 0.35, 0.6)
+			done_col = Color(0.12, 0.48, 0.18)
+			todo_col = Color(0.58, 0.16, 0.16)
+		_: # kicad_light
+			bg_col = Color(0.98, 0.98, 0.97, 0.97)
+			border_col = Color(0.68, 0.71, 0.76, 1.0)
+			accent_col = Color(0.15, 0.42, 0.78, 0.9)
+			title_col = Color(0.12, 0.15, 0.20)
+			body_col = Color(0.26, 0.30, 0.36)
+			divider_col = Color(0.72, 0.75, 0.80, 0.8)
+			done_col = Color(0.10, 0.52, 0.22)
+			todo_col = Color(0.72, 0.16, 0.16)
+
+	var wrapped_lines: Array[String] = []
+	for raw_line in order.discription.strip_edges().split("\n"):
+		var clean := raw_line.strip_edges()
+		if clean == "":
+			wrapped_lines.append("")
+			continue
+		var current := ""
+		for word in clean.split(" "):
+			var test := word if current == "" else current + " " + word
+			if font.get_string_size(test, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x <= max_text_w:
+				current = test
+			else:
+				wrapped_lines.append(current)
+				current = word
+		if current != "":
+			wrapped_lines.append(current)
+
+	var line_h := 13.0
+	var header_h := 38.0
+	var checklist_h := 14.0 + order.requirements.size() * 15.0
+	var note_h := pad * 2.0 + header_h + wrapped_lines.size() * line_h + checklist_h
+
+	var note_pos := Vector2(maxf(boardOffset.x - note_w - 18.0, 12.0), boardOffset.y + 12.0)
+	var note_rect := Rect2(note_pos, Vector2(note_w, note_h))
+
+	draw_rect(Rect2(note_pos + Vector2(3, 4), note_rect.size), Color(0, 0, 0, 0.24))
+	draw_rect(note_rect, bg_col)
+	draw_rect(note_rect, border_col, false, 1.5)
+
+	if is_retro:
+		draw_rect(Rect2(note_pos + Vector2(note_w * 0.5 - 24.0, -4.0), Vector2(48.0, 9.0)), accent_col)
+	else:
+		draw_rect(Rect2(note_pos, Vector2(note_w, 3.0)), accent_col)
+
+	var cursor := note_pos + Vector2(pad, pad + 11.0)
+
+	draw_string(font, cursor, order.title, HORIZONTAL_ALIGNMENT_LEFT, max_text_w, 11, title_col)
+	cursor.y += 14.0
+	var view_hint := "View: Schematic (F5 = PCB)" if Global.current_view == Global.ViewMode.SCHEMATIC else "View: PCB (F5 = Schematic)"
+	draw_string(font, cursor, view_hint, HORIZONTAL_ALIGNMENT_LEFT, max_text_w, 10, accent_col if not is_retro else Color(0.45, 0.32, 0.12))
+	cursor.y += 6.0
+	draw_line(Vector2(note_pos.x + pad, cursor.y), Vector2(note_pos.x + note_w - pad, cursor.y), divider_col, 1.0)
+	cursor.y += 13.0
+
+	for line in wrapped_lines:
+		if line != "":
+			draw_string(font, cursor, line, HORIZONTAL_ALIGNMENT_LEFT, max_text_w, 10, body_col)
+		cursor.y += line_h
+
+	cursor.y += 6.0
+
+	var comps := get_tree().get_nodes_in_group("circuit_components")
+	for r in order.requirements:
+		var matched: int = mini(r.count_matches(comps), r.count)
+		var done: bool = matched >= r.count
+		var part_name: String = Component.type.keys()[r.component_type].capitalize()
+		var mark := "✓" if done else "•"
+		var col := done_col if done else todo_col
+		draw_string(font, cursor, "%s %s (%d/%d)" % [mark, part_name, matched, r.count], HORIZONTAL_ALIGNMENT_LEFT, max_text_w, 10, col)
+		cursor.y += 15.0

@@ -1,0 +1,42 @@
+[gd_resource type="Resource" script_class="OrderResource" format=3 uid="uid://lr2q6s5eivrw"]
+
+[ext_resource type="Script" uid="uid://dqxuk51wwq3bq" path="res://orders/order_requirement.gd" id="1_req"]
+[ext_resource type="Script" uid="uid://bsoqr4cvbc5i7" path="res://orders/order_resource.gd" id="2_ord"]
+
+[sub_resource type="Resource" id="Req_battery"]
+script = ExtResource("1_req")
+component_type = 8
+must_be_powered = false
+
+[sub_resource type="Resource" id="Req_resistor"]
+script = ExtResource("1_req")
+
+[sub_resource type="Resource" id="Req_switch"]
+script = ExtResource("1_req")
+component_type = 7
+
+[sub_resource type="Resource" id="Req_led"]
+script = ExtResource("1_req")
+component_type = 4
+
+[resource]
+script = ExtResource("2_ord")
+id = "tutorial_1"
+title = "Tutorial 1/2: Switched LED"
+discription = "Press F5 to switch between Schematic and PCB view!
+
+Step 1 (Schematic - press F5):
+Open Components (green tab) and place a Battery, Switch, Resistor, and LED (Left-Click to place, R to rotate, Delete to remove). Right-Click & Drag between pins to wire a loop:
+Battery (+) -> Switch -> Resistor -> LED -> Battery (-).
+
+Step 2 (PCB Layout - press F5):
+Place the parts on the board, follow the thin guide lines, and Right-Click & Drag copper traces between the matching pins.
+
+Step 3 (Test):
+Left-Click the Switch to close it and light the LED!"
+requirements = Array[ExtResource("1_req")]([SubResource("Req_battery"), SubResource("Req_resistor"), SubResource("Req_switch"), SubResource("Req_led")])
+reward_points = 2
+reward_money = 15
+is_tutorial = true
+next_order_id = "tutorial_2"
+metadata/_custom_type_script = "uid://bsoqr4cvbc5i7"
