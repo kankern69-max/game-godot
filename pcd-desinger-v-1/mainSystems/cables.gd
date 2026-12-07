@@ -26,14 +26,12 @@ var layers: Dictionary = {}
 var layer_tweens: Dictionary = {}
 
 # drawing state
-enum DrawMode {FREE, ERASE, SELECT, EXTENDED_LINE, MULTIMETER}
-var currentCable : Node2D = null
+enum DrawMode {FREE, EXTENDED_LINE, MULTIMETER}
+var currentCable: Node2D = null
 var layingCable: bool = false
 var cableCounter: int = 0
 var lastSnappedPos: Vector2 = Vector2.ZERO
 var currentMode: DrawMode = DrawMode.FREE
-var lineAxisLocked: bool = false
-var lockedAxis: String = ""
 var startPos: Vector2 = Vector2.ZERO
 
 # cable storage and editing
@@ -300,7 +298,7 @@ func get_point_id(x: int, y: int) -> int:  # creates a unique id for every cell 
 func get_state_id(cell_id: int, heading: int) -> int:  # creates a unique id number for a grid cell and heading state
 	return cell_id * directions.size() + heading
 
-func GlobalToolChange(tool_name: String) -> void:  # updates the active tool
+func GlobalToolChange(tool_name: String) -> void:
 	if layingCable:
 		if currentCable and not editingCable:
 			currentCable.queue_free()
@@ -309,18 +307,14 @@ func GlobalToolChange(tool_name: String) -> void:  # updates the active tool
 		editingCable = null
 		cableWayPoints.clear()
 		activeWayPointIndex = -1
-	
+
 	match tool_name:
-		"FREE":
-			currentMode = DrawMode.FREE
-		"ERASE":
-			currentMode = DrawMode.ERASE
-		"SELECT":
-			currentMode = DrawMode.SELECT
 		"EXTENDEDLINE":
 			currentMode = DrawMode.EXTENDED_LINE
 		"MULTIMETER":
 			currentMode = DrawMode.MULTIMETER
+		_:
+			currentMode = DrawMode.FREE
 
 func _input(event: InputEvent) -> void:
 	var mouse_position: Vector2
@@ -335,49 +329,38 @@ func _input(event: InputEvent) -> void:
 	var global_points: PackedVector2Array
 	var corners: PackedVector2Array
 
-	# If placing a component, let components.gd handle LMB place & RMB cancel
 	var comp_mgr := get_tree().get_first_node_in_group("components_manager")
 	if is_instance_valid(comp_mgr) and comp_mgr.get("placing") == true:
 		return
 
-	# Delete selected trace with Delete / Backspace
+	# Delete selected or hovered trace with Delete / Backspace
 	if event is InputEventKey and event.pressed and not event.echo and (event.keycode == KEY_DELETE or event.keycode == KEY_BACKSPACE):
-		if is_instance_valid(selectedCable) and not layingCable:
-			var to_del := selectedCable
-			selectedCable = null
-			cable_waypoints_dict.erase(to_del)
-			cable_legs_dict.erase(to_del)
-			cable_corners_dict.erase(to_del)
-			SavedCables.erase(to_del)
-			to_del.queue_free()
-			update_cable_weights()
-			notify_circuit_update()
-			Base_component.update_all_circuits(get_tree())
-			queue_redraw()
-			if currentMode == DrawMode.ERASE:
-				Global.toolChanged.emit("FREE")
-			return
-
-	# Erase mode: RMB deletes trace
-	if currentMode == DrawMode.ERASE:
-		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
-			mouse_position = to_local(get_global_mouse_position())
-			if is_instance_valid(selectedCable) and findCableAt(mouse_position) == selectedCable:
-				selectedCable = null
-			eraseCableAt(mouse_position)
-			notify_circuit_update()
-			Base_component.update_all_circuits(get_tree())
-			queue_redraw()
-		return
+		if not layingCable:
+			var target_cable := selectedCable
+			if not is_instance_valid(target_cable):
+				target_cable = findCableAt(to_local(get_global_mouse_position()))
+			if is_instance_valid(target_cable):
+				if target_cable == selectedCable:
+					selectedCable = null
+				cable_waypoints_dict.erase(target_cable)
+				cable_legs_dict.erase(target_cable)
+				cable_corners_dict.erase(target_cable)
+				SavedCables.erase(target_cable)
+				target_cable.queue_free()
+				update_cable_weights()
+				notify_circuit_update()
+				Base_component.update_all_circuits(get_tree())
+				queue_redraw()
+				get_viewport().set_input_as_handled()
+				return
 
 	if currentMode == DrawMode.MULTIMETER:
 		return
 
-	# LEFT MOUSE BUTTON: Always select & drag/reroute trace (if no component was hit)
+	# LEFT MOUSE BUTTON: Select & drag/reroute trace (if no component was hit)
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
 			var click_global := get_global_mouse_position()
-			# Components take priority on left-click
 			if is_instance_valid(comp_mgr) and comp_mgr._find_component_at(click_global) != null:
 				clear_selected_cable()
 				return
@@ -413,14 +396,13 @@ func _input(event: InputEvent) -> void:
 			queue_redraw()
 		return
 
-	# RIGHT MOUSE BUTTON: Always draw new trace
+	# RIGHT MOUSE BUTTON: Draw new trace
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT:
 		if event.pressed:
 			clear_selected_cable()
 			if is_instance_valid(comp_mgr):
 				comp_mgr.select_component(null)
 			startPos = snapToGrid(to_local(get_global_mouse_position()))
-			lineAxisLocked = false
 			var is_sch := Global.current_view == Global.ViewMode.SCHEMATIC
 			var wire_color := _get_schematic_wire_color() if is_sch else Global.CableColor
 			layer_key = "schematic" if is_sch else _layer_key(Global.CableColor)
@@ -502,41 +484,41 @@ func _input(event: InputEvent) -> void:
 				currentCable.update_active_point(currentCable.to_local(path[path.size() - 1]))
 			lastSnappedPos = target_position
 
+		elif Global.current_view == Global.ViewMode.SCHEMATIC:
+			line = _get_line2d(currentCable)
+			if line:
+				line.clear_points()
+				var elbow := Vector2(target_position.x, startPos.y)
+				line.add_point(currentCable.to_local(to_global(startPos)))
+				if not elbow.is_equal_approx(startPos) and not elbow.is_equal_approx(target_position):
+					line.add_point(currentCable.to_local(to_global(elbow)))
+				line.add_point(currentCable.to_local(to_global(target_position)))
+			lastSnappedPos = target_position
+
 		else:
-			if Global.current_view == Global.ViewMode.SCHEMATIC:
-				line = _get_line2d(currentCable)
-				if line:
-					line.clear_points()
-					var elbow := Vector2(target_position.x, startPos.y)
-					line.add_point(currentCable.to_local(to_global(startPos)))
-					if not elbow.is_equal_approx(startPos) and not elbow.is_equal_approx(target_position):
-						line.add_point(currentCable.to_local(to_global(elbow)))
-					line.add_point(currentCable.to_local(to_global(target_position)))
-				lastSnappedPos = target_position
-			else:
-				update_cable_weights()
-				path = remove_collinear_points(find_path(startPos, target_position))
-				if path.is_empty():
-					return
+			update_cable_weights()
+			path = remove_collinear_points(find_path(startPos, target_position))
+			if path.is_empty():
+				return
 
-				line = _get_line2d(currentCable)
-				if line:
-					line.clear_points()
-					for point in path:
-						line.add_point(currentCable.to_local(to_global(point)))
-
-				global_points = PackedVector2Array()
+			line = _get_line2d(currentCable)
+			if line:
+				line.clear_points()
 				for point in path:
-					global_points.append(to_global(point))
+					line.add_point(currentCable.to_local(to_global(point)))
 
-				corners = extract_corner_waypoints(global_points)
-				cable_corners_dict[currentCable] = corners
-				currentCable.set("corner_waypoints", corners)
-				initial_waypoints = PackedVector2Array()
-				initial_waypoints.append(to_global(path[0]))
-				initial_waypoints.append(to_global(path[path.size() - 1]))
-				cable_waypoints_dict[currentCable] = initial_waypoints
-				lastSnappedPos = target_position
+			global_points = PackedVector2Array()
+			for point in path:
+				global_points.append(to_global(point))
+
+			corners = extract_corner_waypoints(global_points)
+			cable_corners_dict[currentCable] = corners
+			currentCable.set("corner_waypoints", corners)
+			initial_waypoints = PackedVector2Array()
+			initial_waypoints.append(to_global(path[0]))
+			initial_waypoints.append(to_global(path[path.size() - 1]))
+			cable_waypoints_dict[currentCable] = initial_waypoints
+			lastSnappedPos = target_position
 
 func find_path(from_position: Vector2, to_position: Vector2, incoming_direction: int = -1) -> PackedVector2Array:  # calculates a path between 2 points using directional Astar
 	var columns = int(boardSize.x / dotDistance)
