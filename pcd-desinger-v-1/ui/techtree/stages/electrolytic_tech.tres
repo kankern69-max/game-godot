@@ -9,6 +9,7 @@ id = "electrolytic_tech"
 title = "Electrolytic"
 img_atlas = Vector2i(125, 0)
 img_size = Vector2(10, 20)
+research_cost = 1
 aquired_techs = Array[ExtResource("1_g0pso")]([ExtResource("2_optb5")])
 unlocked_components = Array[String](["capacitor_10u_elec", "capacitor_100u_elec", "capacitor_470u_elec"])
 metadata/_custom_type_script = "uid://b6o1cpgidc533"

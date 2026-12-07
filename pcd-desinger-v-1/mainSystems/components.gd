@@ -257,11 +257,10 @@ func _update_ghost_position() -> void:
 	var gridPos = _snap_to_grid(mousePos, pinSize)
 	ghost.position = gridPos
 	var cell = _to_cell(gridPos)
-	if _cell_free(cell, pinSize):
+	if _cell_free(cell, pinSize) and _can_afford(ghost.component_data):
 		ghost.modulate = Color(1, 1, 1, 0.5)
 	else:
 		ghost.modulate = Color(1, 0.3, 0.3, 0.5)
-
 
 func _try_place() -> void:
 	if not is_instance_valid(ghost):
@@ -269,9 +268,12 @@ func _try_place() -> void:
 		
 	var cell = _to_cell(ghost.position)
 	var pinSize = _get_footprint(ghost)
-	if not _cell_free(cell, pinSize):
+	if not _cell_free(cell, pinSize) or not _can_afford(ghost.component_data):
 		return
 	
+	if Global.current_mode != Global.MODE.SANDBOX:
+		Global.money -= _get_component_price(ghost.component_data)
+
 	var comp: Base_component = component_scene.instantiate()
 	comp.component_data = Global.selected_component
 	comp.position = ghost.position
@@ -287,12 +289,13 @@ func _try_place() -> void:
 	Base_component.update_all_circuits.call_deferred(get_tree())
 	get_tree().call_group("cables_manager", "queue_redraw")
 
-
 func remove_component(comp: Base_component) -> void:
 	if comp == selected_component:
 		selected_component = null
 	if comp not in placed_components:
 		return
+	if Global.current_mode != Global.MODE.SANDBOX and comp.component_data:
+		Global.money += _get_component_price(comp.component_data)
 	for cell in occupied.keys().duplicate():
 		if occupied[cell] == comp:
 			occupied.erase(cell)
@@ -302,7 +305,6 @@ func remove_component(comp: Base_component) -> void:
 	Base_component.update_all_circuits.call_deferred(get_tree())
 	get_tree().call_group("cables_manager", "queue_redraw")
 	queue_redraw()
-
 
 func _erase_component_at(pos: Vector2) -> void:
 	var localPos = pos - boardOffset
@@ -366,3 +368,17 @@ func _get_footprint(node: Node) -> Vector2i:
 	if steps % 2 == 1:
 		return Vector2i(fp.y, fp.x)
 	return fp
+
+func _get_component_price(data: Component) -> float:
+	if not data:
+		return 0.0
+	if "price" in data:
+		return float(data.price)
+	if "cost" in data:
+		return float(data.cost)
+	return 0.0
+
+func _can_afford(data: Component) -> bool:
+	if Global.current_mode == Global.MODE.SANDBOX:
+		return true
+	return Global.money >= _get_component_price(data)

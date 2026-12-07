@@ -9,6 +9,7 @@ id = "button_tech"
 title = "Pushbutton"
 img_atlas = Vector2i(287, 0)
 img_size = Vector2(8, 6)
+research_cost = 1
 aquired_techs = Array[ExtResource("1_v3j7d")]([ExtResource("2_vbseg")])
 unlocked_components = Array[String](["switch_pushbutton"])
 metadata/_custom_type_script = "uid://b6o1cpgidc533"

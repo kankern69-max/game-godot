@@ -9,6 +9,7 @@ id = "diode_tech"
 title = "Diode's"
 img_atlas = Vector2i(209, 0)
 img_size = Vector2(16, 5)
+research_cost = 2
 aquired_techs = Array[ExtResource("1_sd4i0")]([ExtResource("2_3p0cl")])
 unlocked_components = Array[String](["diode_1n4001", "diode_1n4148"])
 metadata/_custom_type_script = "uid://b6o1cpgidc533"

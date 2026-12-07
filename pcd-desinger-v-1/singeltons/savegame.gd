@@ -59,6 +59,7 @@ func load_game(slot: int = 0) -> void:
 	
 	var state: Dictionary = data.get("state", {})
 	Global.money = state.get("money", 0.0)
+	Global.reaserch_points = state.get("reaserch_points", 0)
 	Global.current_mode = state.get("mode", Global.MODE.CARRER)
 	Global.unlocked_components = state.get("unlocked_components", [])
 	Global.unlocked_techs = state.get("unlocked_techs", [preload("res://ui/techtree/stages/base_tech.tres")])
@@ -154,6 +155,7 @@ func _collect_state() -> Dictionary:
 		"unlocked_techs": Global.unlocked_techs.duplicate(),
 		"unlocked_components": Global.unlocked_components.duplicate(),
 		"current_view": Global.current_view,
+		"reaserch_points": Global.reaserch_points,
 		"components": comp_list,
 		"wires": wire_list,
 	}
@@ -168,7 +170,7 @@ func apply_pending_load() -> void:
 	if s.is_empty():
 		return
 	Global.pending_load = {}
-
+	
 	var comp_mgr := _get_components_manager()
 	var cable_mgr := _get_cables_manager()
 	if not comp_mgr or not cable_mgr:
@@ -255,7 +257,8 @@ func apply_pending_load() -> void:
 func start_new_game(slot: int) -> void:
 	Global.loaded_save_index = slot
 	_reset_runtime_state()
-	Global.money = 0.0
+	Global.money = 50.0
+	Global.reaserch_points = 0
 	Global.pending_load = {}
 	autosave_enabled = true
 	get_tree().change_scene_to_file(GAME_SCENE)

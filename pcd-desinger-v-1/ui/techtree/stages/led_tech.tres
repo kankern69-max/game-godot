@@ -9,6 +9,7 @@ id = "led_tech"
 title = "LED's"
 img_atlas = Vector2i(252, 0)
 img_size = Vector2(8, 16)
+research_cost = 3
 aquired_techs = Array[ExtResource("1_eedui")]([ExtResource("3_o5wbi")])
 unlocked_components = Array[String](["led_blue_5mm", "led_green_5mm", "led_red_5mm"])
 metadata/_custom_type_script = "uid://b6o1cpgidc533"

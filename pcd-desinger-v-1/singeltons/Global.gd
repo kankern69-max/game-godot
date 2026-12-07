@@ -7,6 +7,8 @@ signal theme_changed
 signal component_unlocked(component_id: String)
 signal tech_unlocked(tech_id: String)
 signal view_mode_changed(is_schematic: bool)
+signal money_changed(new_amount: float)
+signal research_points_changed(new_points: int)
 
 var save_games: Array[Dictionary]
 var loaded_save_index: int
@@ -16,8 +18,15 @@ enum MODE {SANDBOX, CARRER, SCIENCE}
 enum ViewMode { PCB, SCHEMATIC }
 
 var current_mode: MODE = MODE.CARRER
-var reaserch_points: int
-var money: float
+var reaserch_points: int = 0:
+	set(value):
+		reaserch_points = value
+		research_points_changed.emit(value)
+
+var money: float = 50.0:
+	set(value):
+		money = maxf(value, 0.0)
+		money_changed.emit(money)
 
 var is_fullscreen: bool = false
 var master_volume: float = 1.0
@@ -176,6 +185,9 @@ func unlock_component(comp_id: String) -> void:
 func unlock_tech(tech: TechNodeResource) -> bool:
 	if unlocked_techs.has(tech.id) or not tech.can_unlock():
 		return false
+	
+	if Global.current_mode != Global.MODE.SANDBOX:
+		reaserch_points -= int(tech.research_cost)
 		
 	unlocked_techs.append(tech.id)
 	

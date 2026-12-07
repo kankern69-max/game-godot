@@ -9,6 +9,7 @@ id = "inductor_tech"
 title = "Indoctors"
 img_atlas = Vector2i(192, 0)
 img_size = Vector2(16, 21)
+research_cost = 3
 aquired_techs = Array[ExtResource("1_t6gf5")]([ExtResource("2_vjmrb")])
 unlocked_components = Array[String](["inductor_10u", "inductor_100u", "inductor_1m"])
 metadata/_custom_type_script = "uid://b6o1cpgidc533"

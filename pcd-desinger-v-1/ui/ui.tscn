@@ -17,7 +17,7 @@
 [ext_resource type="Resource" uid="uid://car2wfr7xujno" path="res://ui/techtree/stages/board_expansion_2.tres" id="18_co7pv"]
 [ext_resource type="Resource" uid="uid://drhvf7vpoqpfl" path="res://ui/techtree/stages/board_expansion_3.tres" id="19_x7nxp"]
 [ext_resource type="Resource" uid="uid://bij70mpju24a0" path="res://ui/techtree/stages/capacitor_tech.tres" id="22_bw7v0"]
-[ext_resource type="Script" uid="uid://dxdjskcewq6bi" path="res://ui/layer_ui.gd" id="22_c3fg2"]
+[ext_resource type="Script" uid="uid://dxdjskcewq6bi" path="res://ui/scripts/layer_ui.gd" id="22_c3fg2"]
 [ext_resource type="Resource" uid="uid://bnnemtk0sevbb" path="res://ui/techtree/stages/inductor_tech.tres" id="25_br2v7"]
 [ext_resource type="Resource" uid="uid://b00cxag4hk01j" path="res://ui/techtree/stages/electrolytic_tech.tres" id="25_rkf1o"]
 [ext_resource type="PackedScene" uid="uid://cugnumlqoxjfc" path="res://ui/pause_menu.tscn" id="28_c44sx"]
@@ -495,10 +495,10 @@ tech_data = ExtResource("16_3lbto")
 
 [node name="diode_tech" parent="Control/researchUI/researchPanel/techtree" unique_id=1400845650 instance=ExtResource("12_x7jpl")]
 layout_mode = 0
-offset_left = 712.0001
-offset_top = 191.00009
-offset_right = 822.0001
-offset_bottom = 301.0001
+offset_left = 932.0
+offset_top = 411.0
+offset_right = 1042.0
+offset_bottom = 521.0
 tech_data = ExtResource("14_ju45i")
 
 [node name="led_tech" parent="Control/researchUI/researchPanel/techtree" unique_id=1475015520 instance=ExtResource("12_x7jpl")]
@@ -506,35 +506,35 @@ layout_mode = 1
 anchors_preset = 4
 anchor_top = 0.5
 anchor_bottom = 0.5
-offset_left = 712.0
-offset_top = -494.99997
-offset_right = 822.0
-offset_bottom = -384.99997
+offset_left = 1152.0
+offset_top = -55.0
+offset_right = 1262.0
+offset_bottom = 55.0
 grow_vertical = 2
 tech_data = ExtResource("16_mf2ns")
 
 [node name="capacitor_tech" parent="Control/researchUI/researchPanel/techtree" unique_id=1310601500 instance=ExtResource("12_x7jpl")]
 layout_mode = 0
-offset_left = 712.0001
-offset_top = 631.00006
-offset_right = 822.0001
-offset_bottom = 741.00006
+offset_left = 492.0
+offset_top = 631.0
+offset_right = 602.0
+offset_bottom = 741.0
 tech_data = ExtResource("22_bw7v0")
 
 [node name="inductor_tech" parent="Control/researchUI/researchPanel/techtree" unique_id=330792713 instance=ExtResource("12_x7jpl")]
 layout_mode = 0
-offset_left = 492.00012
-offset_top = 631.00006
-offset_right = 602.0001
-offset_bottom = 741.00006
+offset_left = 272.0
+offset_top = 631.0
+offset_right = 382.0
+offset_bottom = 741.0
 tech_data = ExtResource("25_br2v7")
 
 [node name="electrolytic_tech" parent="Control/researchUI/researchPanel/techtree" unique_id=448003089 instance=ExtResource("12_x7jpl")]
 layout_mode = 0
-offset_left = 712.0001
-offset_top = 851.00006
-offset_right = 822.0001
-offset_bottom = 961.00006
+offset_left = 492.0
+offset_top = 851.0
+offset_right = 602.0
+offset_bottom = 961.0
 tech_data = ExtResource("25_rkf1o")
 
 [node name="PauseMenu" parent="Control" unique_id=1280827132 instance=ExtResource("28_c44sx")]
@@ -572,6 +572,52 @@ offset_left = 75.0
 offset_right = 145.0
 offset_bottom = 70.0
 text = "layer: 1"
+
+[node name="Money" type="Panel" parent="Control" unique_id=1803503612]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -117.0
+offset_top = -44.0
+offset_right = -7.0
+offset_bottom = -7.0
+grow_horizontal = 0
+grow_vertical = 0
+
+[node name="Label" type="Label" parent="Control/Money" unique_id=224815955]
+layout_mode = 0
+offset_left = 7.0
+offset_top = 7.0
+offset_right = 103.0
+offset_bottom = 30.0
+text = "€ 999.999,99"
+horizontal_alignment = 2
+
+[node name="research" type="Panel" parent="Control" unique_id=1480317440]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -117.0
+offset_top = -88.0
+offset_right = -7.0
+offset_bottom = -51.0
+grow_horizontal = 0
+grow_vertical = 0
+
+[node name="Label" type="Label" parent="Control/research" unique_id=1186506775]
+layout_mode = 0
+offset_left = 7.0
+offset_top = 7.0
+offset_right = 103.0
+offset_bottom = 30.0
+text = "999.999 RP"
+horizontal_alignment = 2
 
 [connection signal="text_changed" from="Control/ComponentUI/SearchBar/LineEdit" to="Control/ComponentUI" method="_on_line_edit_text_changed"]
 [connection signal="item_selected" from="Control/ComponentUI/Filters/HBoxContainer/Sort" to="Control/ComponentUI" method="_on_sort_sort_selected"]

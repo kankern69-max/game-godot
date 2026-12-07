@@ -10,19 +10,17 @@ const ATLAS_SHEET: Texture2D = preload("res://components/texture_v1.png")
 func _ready() -> void:
 	if Global.has_signal("tech_unlocked"):
 		Global.tech_unlocked.connect(_on_tech_unlocked)
+	if Global.has_signal("research_points_changed"):
+		Global.research_points_changed.connect(func(_rp): update_state_visuals())
 	setup_visuals()
 
 func setup_visuals() -> void:
 	if not tech_data:
 		return
 	
-	label.text = tech_data.title
-	
 	var atlas_tex := AtlasTexture.new()
 	atlas_tex.atlas = ATLAS_SHEET
-	
 	atlas_tex.region = Rect2(tech_data.img_atlas, tech_data.img_size)
-	
 	texture_rect.texture = atlas_tex
 	update_state_visuals()
 
@@ -38,8 +36,8 @@ func update_state_visuals() -> void:
 	if not tech_data:
 		return
 	if Global.unlocked_techs.has(tech_data.id):
+		label.text = tech_data.title
 		modulate = Color.GREEN
-	elif tech_data.can_unlock():
-		modulate = Color.WHITE
 	else:
-		modulate = Color.DARK_GRAY
+		label.text = "%s\n(%d RP)" % [tech_data.title, int(tech_data.research_cost)] if tech_data.research_cost > 0 else tech_data.title
+		modulate = Color.WHITE if tech_data.can_unlock() else Color.DARK_GRAY

@@ -41,6 +41,10 @@ func _ready() -> void:
 		add_child(note_timer)
 		note_timer.start()
 	
+	Global.money_changed.connect(func(_m): _update_currency_labels())
+	Global.research_points_changed.connect(func(_rp): _update_currency_labels())
+	_update_currency_labels()
+	
 func _apply_current_theme() -> void:
 	var a := Global.get_active_theme()
 	var ui_root = get_node_or_null("UI/Control")
@@ -313,3 +317,20 @@ func _draw_order_scrap_paper() -> void:
 		var col := done_col if done else todo_col
 		draw_string(font, cursor, "%s %s (%d/%d)" % [mark, part_name, matched, r.count], HORIZONTAL_ALIGNMENT_LEFT, max_text_w, 10, col)
 		cursor.y += 15.0
+
+func _update_currency_labels() -> void:
+	var money_panel := get_node_or_null("UI/Control/Money")
+	var rp_panel := get_node_or_null("UI/Control/research")
+	var is_sandbox := Global.current_mode == Global.MODE.SANDBOX
+
+	if money_panel:
+		money_panel.visible = not is_sandbox
+		var lbl := money_panel.get_node_or_null("Label") as Label
+		if lbl:
+			lbl.text = "€ %.2f" % Global.money
+
+	if rp_panel:
+		rp_panel.visible = not is_sandbox
+		var lbl := rp_panel.get_node_or_null("Label") as Label
+		if lbl:
+			lbl.text = "%d RP" % Global.reaserch_points
