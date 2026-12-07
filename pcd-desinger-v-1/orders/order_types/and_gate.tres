@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="OrderResource" format=3 uid="uid://cdwyns1ik8hyf"]
+
+[ext_resource type="Script" uid="uid://dqxuk51wwq3bq" path="res://orders/order_requirement.gd" id="1_req"]
+[ext_resource type="Script" uid="uid://bsoqr4cvbc5i7" path="res://orders/order_resource.gd" id="2_ord"]
+
+[sub_resource type="Resource" id="Req_battery"]
+script = ExtResource("1_req")
+component_type = 8
+must_be_powered = false
+
+[sub_resource type="Resource" id="Req_resistor"]
+script = ExtResource("1_req")
+
+[sub_resource type="Resource" id="Req_switches"]
+script = ExtResource("1_req")
+component_type = 7
+count = 2
+
+[sub_resource type="Resource" id="Req_diodes"]
+script = ExtResource("1_req")
+component_type = 3
+count = 2
+
+[sub_resource type="Resource" id="Req_led"]
+script = ExtResource("1_req")
+component_type = 4
+
+[resource]
+script = ExtResource("2_ord")
+id = "and_gate"
+title = "Contract: 2-Input AND Gate"
+discription = "Build a diode AND logic gate whose LED only lights when BOTH switches are ON:
+
+1. Wire Battery (+) -> Resistor -> Output Node -> LED -> Battery (-).
+2. Wire Switch A and Switch B to Battery (-).
+3. Connect two Diodes from the Output Node to Switch A and Switch B (cathodes toward the switches) so either open/grounded path pulls the LED off unless both inputs are high.
+4. Route on PCB (F5) and power the circuit!"
+requirements = Array[ExtResource("1_req")]([SubResource("Req_battery"), SubResource("Req_resistor"), SubResource("Req_switches"), SubResource("Req_diodes"), SubResource("Req_led")])
+reward_points = 4
+reward_money = 35
+metadata/_custom_type_script = "uid://bsoqr4cvbc5i7"

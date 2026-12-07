@@ -7,6 +7,7 @@ signal orders_changed
 var all_orders: Dictionary = {
 	"tutorial_1": preload("res://orders/order_types/tutorial_1.tres"),
 	"tutorial_2": preload("res://orders/order_types/tutorial_2.tres"),
+	"and_gate": preload("res://orders/order_types/and_gate.tres"),
 }
 var unlocked_orders: Array[OrderResource] = []
 
@@ -79,7 +80,6 @@ func _pcb_matches_schematic() -> bool:
 		var pcb_nets: Array = CircuitSolver.last_pin_nets.get(comp, [])
 		if pcb_nets.size() < sch_nets.size():
 			return false
-		# Check that any two pins connected in Schematic are also connected on PCB
 		for other_comp in CircuitSolver.schematic_pin_nets.keys():
 			if not is_instance_valid(other_comp) or other_comp.is_queued_for_deletion():
 				continue
@@ -111,7 +111,9 @@ func _complete(order: OrderResource) -> void:
 		orders_changed.emit()
 		activate(next_tut)
 	elif order.is_tutorial:
-		unlock_order("basic_circuit")
+		unlock_order("and_gate")
+	else:
+		generate_order()
 
 func generate_order() -> void:
 	if generated_orders.size() >= MAX_ORDERS or unlocked_orders.is_empty():
