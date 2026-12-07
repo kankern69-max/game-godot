@@ -1,19 +1,12 @@
 # PCB designer (Godot 4)
 
-An interactive 2D Printed Circuit Board (PCB) and electronic schematic design simulator built made with **Godot 4**. Design circuits, route traces with a 45-degree directional A* pathfinder, switch seamlessly between PCB and Schematic views, and test real-time electrical behavior—including LED brightness scaling, capacitor charge/discharge curves, component burnout, and live multimeter probing.
+An interactive 2D Printed Circuit Board (PCB) and electronic schematic design simulator built with **Godot 4**. Design circuits, route traces with a 45-degree directional A* pathfinder, switch seamlessly between PCB and Schematic views, and test real-time electrical behavior—including LED brightness scaling, capacitor charge/discharge curves, component burnout, and live multimeter probing.
 
 ---
 
 ## Download & Play
 
-You do not need to install Godot to play the simulator:
-
-1. Go to the **[Latest Release](https://github.com/kankern69-max/game-godot/releases/latest)** page.
-2. Under **Assets**, download **`PCB-Simulator-v1.0-Windows.zip`** (or the archive for your operating system).
-3. Extract the `.zip` file to a folder on your computer.
-4. Double-click **`PCB-Simulator-Windows.exe`** to launch the simulator.
-
-*(Note: If Windows SmartScreen shows a warning because the executable is unsigned, click **More info** $\rightarrow$ **Run anyway**.)*
+You can download and see the instructions add:
 
 ---
 
