@@ -2,11 +2,9 @@
 
 [ext_resource type="Script" uid="uid://c27t5ucvcgikb" path="res://ui/scripts/main_menu.gd" id="1_06t4h"]
 [ext_resource type="AudioStream" uid="uid://dfembns4wg350" path="res://ui/assets/Klikkerdeklik.mp3" id="2_0dkrt"]
-[ext_resource type="Script" uid="uid://dt7uv8akf4ghp" path="res://ui/scripts/start.gd" id="2_rmr83"]
-[ext_resource type="Script" uid="uid://bu6ni2tayppp7" path="res://ui/scripts/quit.gd" id="3_8uxxo"]
-[ext_resource type="Script" uid="uid://c4rvtcc4carij" path="res://ui/scripts/credits.gd" id="4_ei257"]
+[ext_resource type="Script" uid="uid://dt7uv8akf4ghp" path="res://ui/scripts/main_menu_buttons.gd" id="2_8uxxo"]
 [ext_resource type="Texture2D" uid="uid://cqxea3bv1b76h" path="res://ui/assets/PCB_Logo_2.png" id="5_8uxxo"]
-[ext_resource type="Script" uid="uid://5iw3jt4ntpml" path="res://ui/settings_panel.gd" id="7_p8ri8"]
+[ext_resource type="Script" uid="uid://5iw3jt4ntpml" path="res://ui/scripts/settings_panel.gd" id="7_p8ri8"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_wk0pr"]
 bg_color = Color(0.039215688, 0.21960784, 0.12156863, 1)
@@ -115,7 +113,7 @@ theme_override_styles/hover = SubResource("StyleBoxFlat_p8ri8")
 theme_override_styles/hover_pressed_mirrored = SubResource("StyleBoxFlat_ei257")
 text = "Start"
 expand_icon = true
-script = ExtResource("2_rmr83")
+script = ExtResource("2_8uxxo")
 
 [node name="Quit" type="Button" parent="." unique_id=1824048329]
 layout_mode = 1
@@ -135,7 +133,7 @@ theme_override_styles/normal = SubResource("StyleBoxFlat_fu7sn")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_t7e0r")
 theme_override_styles/hover = SubResource("StyleBoxFlat_t7e0r")
 text = "Quit"
-script = ExtResource("3_8uxxo")
+script = ExtResource("2_8uxxo")
 
 [node name="Settings" type="Button" parent="." unique_id=1210527748]
 layout_mode = 1
@@ -154,7 +152,7 @@ theme_override_styles/normal = SubResource("StyleBoxFlat_fu7sn")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_t7e0r")
 theme_override_styles/hover = SubResource("StyleBoxFlat_t7e0r")
 text = "Settings"
-script = ExtResource("4_ei257")
+script = ExtResource("2_8uxxo")
 
 [node name="Klikkerdeklik" type="AudioStreamPlayer2D" parent="." unique_id=1598779239]
 stream = ExtResource("2_0dkrt")

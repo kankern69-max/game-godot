@@ -12,7 +12,7 @@ var unlocked_orders: Array[OrderResource]
 const MAX_ORDERS: int = 10
 const MIN_ORDERS: int = 1
 const SPAWN_INTERVAL: float = 8.0
-const BUYERS: Array[String] = ["zim zim", "mats van zimmeren", "person 3"]
+const BUYERS: Array[String] = ["person 1", "person 2", "person 3"]
 var generated_orders: Array[OrderResource]
 
 var active_order: OrderResource

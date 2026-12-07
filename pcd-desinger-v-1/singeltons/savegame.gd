@@ -1,7 +1,7 @@
 extends Node
 
 const SAVE_DIR: String = "user://saves"
-const SAVE_PASS: String = "TismTeamMetZimZim"
+const SAVE_PASS: String = "8b082533d86371730b0e79906130097245ca82960cb728bc669b0b1788f55d6e" #python -c "import secrets; print(secrets.token_hex(32))"
 const GAME_SCENE: String = "res://mainSystems/game.tscn"
 const SETTINGS_PATH: String = "user://settings.cfg"
 

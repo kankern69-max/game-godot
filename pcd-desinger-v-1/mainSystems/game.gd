@@ -72,17 +72,12 @@ func _apply_current_theme() -> void:
 			order_ui.add_theme_stylebox_override("panel", order_box)
 			order_ui.get_node("tab").add_theme_stylebox_override("panel", order_tab)
 
-		var tool_ui = ui_root.get_node_or_null("ToolUI")
-		if tool_ui:
-			var vbox = tool_ui.get_child(0)
-			for slot in vbox.get_children():
-				var icon := slot.get_node_or_null("TextureRect") as TextureRect
-				if icon:
-					icon.modulate = a["icon"]
+		var color_swatch = ui_root.get_node_or_null("LayerUI")
+		if color_swatch:
 			var swatch_box := Global.make_box(Global.CableColor, a["swatch_border"], 8, a["swatch_radius"])
-			tool_ui.get_node("color").add_theme_stylebox_override("panel", swatch_box)
-			if tool_ui.has_method("refresh_swatch"):
-				tool_ui.refresh_swatch()
+			color_swatch.add_theme_stylebox_override("panel", swatch_box)
+			if color_swatch.has_method("refresh_swatch"):
+				color_swatch.refresh_swatch()
 
 	queue_redraw()
 

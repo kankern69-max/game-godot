@@ -2,14 +2,9 @@
 
 [ext_resource type="Script" uid="uid://bkxw3ht52pulb" path="res://ui/scripts/component_ui.gd" id="1_ks8t7"]
 [ext_resource type="PackedScene" uid="uid://k3dpp7niy886" path="res://ui/component_tile.tscn" id="1_nb4k0"]
-[ext_resource type="Script" uid="uid://yubuix3qvtwj" path="res://ui/scripts/drawing_ui.gd" id="2_ks8t7"]
 [ext_resource type="Script" uid="uid://c15itt636dald" path="res://ui/scripts/order_ui.gd" id="4_tf0e0"]
 [ext_resource type="PackedScene" uid="uid://cw4ihrxhwgc4o" path="res://ui/order_tile.tscn" id="4_vkava"]
 [ext_resource type="Texture2D" uid="uid://nmv1ysnygop0" path="res://ui/assets/buyers.png" id="5_br2v7"]
-[ext_resource type="Texture2D" uid="uid://yrtfkwabgdfc" path="res://ui/assets/slash-solid.png" id="6_bo1jx"]
-[ext_resource type="Texture2D" uid="uid://dkix88lyaytl4" path="res://ui/assets/eraser-solid.png" id="7_gycre"]
-[ext_resource type="Texture2D" uid="uid://b4eybgpqcdc23" path="res://ui/assets/up-down-left-right-solid.png" id="8_fgtw6"]
-[ext_resource type="Texture2D" uid="uid://2v7mbncj5s5g" path="res://ui/assets/aquarius-solid.png" id="10_ay4pc"]
 [ext_resource type="Script" uid="uid://bijfmw3ymdhkh" path="res://ui/techtree/research_ui.gd" id="11_bi8hs"]
 [ext_resource type="Script" uid="uid://bshojoe4tjq6b" path="res://ui/techtree/techtree.gd" id="12_ju45i"]
 [ext_resource type="PackedScene" uid="uid://x6rry0l4d2cc" path="res://ui/techtree/tech_node_ui.tscn" id="12_x7jpl"]
@@ -22,6 +17,7 @@
 [ext_resource type="Resource" uid="uid://car2wfr7xujno" path="res://ui/techtree/stages/board_expansion_2.tres" id="18_co7pv"]
 [ext_resource type="Resource" uid="uid://drhvf7vpoqpfl" path="res://ui/techtree/stages/board_expansion_3.tres" id="19_x7nxp"]
 [ext_resource type="Resource" uid="uid://bij70mpju24a0" path="res://ui/techtree/stages/capacitor_tech.tres" id="22_bw7v0"]
+[ext_resource type="Script" uid="uid://dxdjskcewq6bi" path="res://ui/layer_ui.gd" id="22_c3fg2"]
 [ext_resource type="Resource" uid="uid://bnnemtk0sevbb" path="res://ui/techtree/stages/inductor_tech.tres" id="25_br2v7"]
 [ext_resource type="Resource" uid="uid://b00cxag4hk01j" path="res://ui/techtree/stages/electrolytic_tech.tres" id="25_rkf1o"]
 [ext_resource type="PackedScene" uid="uid://cugnumlqoxjfc" path="res://ui/pause_menu.tscn" id="28_c44sx"]
@@ -381,95 +377,6 @@ text = "orders"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="ToolUI" type="Panel" parent="Control" unique_id=612969793]
-layout_mode = 1
-anchors_preset = 4
-anchor_top = 0.5
-anchor_bottom = 0.5
-offset_left = 7.0
-offset_top = -115.0
-offset_right = 57.0
-offset_bottom = 85.0
-grow_vertical = 2
-script = ExtResource("2_ks8t7")
-
-[node name="VBoxContainer" type="VBoxContainer" parent="Control/ToolUI" unique_id=188852222]
-layout_mode = 0
-offset_left = 5.0
-offset_right = 45.0
-offset_bottom = 200.0
-alignment = 1
-
-[node name="Trace" type="Panel" parent="Control/ToolUI/VBoxContainer" unique_id=610588891]
-custom_minimum_size = Vector2(40, 40)
-layout_mode = 2
-
-[node name="TextureRect" type="TextureRect" parent="Control/ToolUI/VBoxContainer/Trace" unique_id=1248520473]
-layout_mode = 0
-offset_left = 5.0
-offset_top = 5.0
-offset_right = 35.0
-offset_bottom = 35.0
-texture = ExtResource("6_bo1jx")
-expand_mode = 1
-stretch_mode = 5
-
-[node name="move" type="Panel" parent="Control/ToolUI/VBoxContainer" unique_id=1931273617]
-custom_minimum_size = Vector2(40, 40)
-layout_mode = 2
-
-[node name="TextureRect" type="TextureRect" parent="Control/ToolUI/VBoxContainer/move" unique_id=1141301753]
-layout_mode = 0
-offset_left = 5.0
-offset_top = 5.0
-offset_right = 35.0
-offset_bottom = 35.0
-texture = ExtResource("8_fgtw6")
-expand_mode = 1
-stretch_mode = 5
-
-[node name="Erase" type="Panel" parent="Control/ToolUI/VBoxContainer" unique_id=922778371]
-custom_minimum_size = Vector2(40, 40)
-layout_mode = 2
-
-[node name="TextureRect" type="TextureRect" parent="Control/ToolUI/VBoxContainer/Erase" unique_id=862595255]
-layout_mode = 0
-offset_left = 5.0
-offset_top = 5.0
-offset_right = 35.0
-offset_bottom = 35.0
-texture = ExtResource("7_gycre")
-expand_mode = 1
-stretch_mode = 5
-
-[node name="Timing" type="Panel" parent="Control/ToolUI/VBoxContainer" unique_id=606679520]
-custom_minimum_size = Vector2(40, 40)
-layout_mode = 2
-
-[node name="TextureRect" type="TextureRect" parent="Control/ToolUI/VBoxContainer/Timing" unique_id=849562394]
-layout_mode = 0
-offset_left = 5.0
-offset_top = 5.0
-offset_right = 35.0
-offset_bottom = 35.0
-texture = ExtResource("10_ay4pc")
-expand_mode = 1
-stretch_mode = 5
-
-[node name="color" type="Panel" parent="Control/ToolUI" unique_id=2071330432]
-layout_mode = 1
-offset_top = -418.0
-offset_right = 70.0
-offset_bottom = -348.0
-theme_override_styles/panel = SubResource("StyleBoxFlat_ay4pc")
-
-[node name="Label" type="Label" parent="Control/ToolUI/color" unique_id=273618382]
-layout_mode = 0
-offset_left = 75.0
-offset_right = 145.0
-offset_bottom = 70.0
-text = "layer: 1"
-
 [node name="researchUI" type="Panel" parent="Control" unique_id=1915034221]
 layout_mode = 0
 offset_left = 779.0
@@ -650,14 +557,26 @@ grow_vertical = 0
 [node name="Multimeter" parent="Control/Multimeter" unique_id=959311229 instance=ExtResource("29_k48q6")]
 position = Vector2(57, 87)
 
+[node name="LayerUI" type="Panel" parent="Control" unique_id=2071330432]
+layout_mode = 1
+offset_left = 7.0
+offset_top = 7.0
+offset_right = 77.0
+offset_bottom = 77.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_ay4pc")
+script = ExtResource("22_c3fg2")
+
+[node name="Label" type="Label" parent="Control/LayerUI" unique_id=273618382]
+layout_mode = 0
+offset_left = 75.0
+offset_right = 145.0
+offset_bottom = 70.0
+text = "layer: 1"
+
 [connection signal="text_changed" from="Control/ComponentUI/SearchBar/LineEdit" to="Control/ComponentUI" method="_on_line_edit_text_changed"]
 [connection signal="item_selected" from="Control/ComponentUI/Filters/HBoxContainer/Sort" to="Control/ComponentUI" method="_on_sort_sort_selected"]
 [connection signal="item_selected" from="Control/ComponentUI/Filters/HBoxContainer/Type" to="Control/ComponentUI" method="_on_type_type_selected"]
 [connection signal="gui_input" from="Control/ComponentUI/tab" to="Control/ComponentUI" method="_on_tab_gui_input"]
 [connection signal="gui_input" from="Control/OrderUI/tab" to="Control/OrderUI" method="_on_tab_gui_input"]
-[connection signal="gui_input" from="Control/ToolUI/VBoxContainer/Trace" to="Control/ToolUI" method="_on_free_draw_gui_input"]
-[connection signal="gui_input" from="Control/ToolUI/VBoxContainer/move" to="Control/ToolUI" method="_on_move_gui_input"]
-[connection signal="gui_input" from="Control/ToolUI/VBoxContainer/Erase" to="Control/ToolUI" method="_on_erase_gui_input"]
-[connection signal="gui_input" from="Control/ToolUI/VBoxContainer/Timing" to="Control/ToolUI" method="_on_line2_gui_input"]
 [connection signal="pressed" from="Control/researchUI/research_main_button" to="Control/researchUI" method="_on_research_main_button_pressed"]
 [connection signal="gui_input" from="Control/Multimeter" to="Control/Multimeter/Multimeter" method="_on_multimeter_gui_input"]

@@ -354,6 +354,8 @@ func _input(event: InputEvent) -> void:
 			notify_circuit_update()
 			Base_component.update_all_circuits(get_tree())
 			queue_redraw()
+			if currentMode == DrawMode.ERASE:
+				Global.toolChanged.emit("FREE")
 			return
 
 	# Erase mode: RMB deletes trace
@@ -898,11 +900,6 @@ func notify_circuit_update() -> void:
 	get_tree().call_group("circuit_components", "update_simulation")
 	queue_redraw()
 	
-	for component in get_tree().get_nodes_in_group("circuit_components"):
-		if is_instance_valid(component) and component.get("is_powered") == true:
-			AchievementManager.add_progress("first_circuit", 1)
-			break
-
 func _reset_circuit_power() -> void:  # resets the power states for everything
 	for cable in get_tree().get_nodes_in_group("cables"):
 		if is_instance_valid(cable) and cable.has_method("set_powered"):

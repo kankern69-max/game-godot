@@ -94,6 +94,8 @@ func _input(event: InputEvent) -> void:
 			var to_remove := selected_component
 			select_component(null)
 			remove_component(to_remove)
+			if erasing:
+				Global.toolChanged.emit("FREE")
 			return
 
 	if placing:

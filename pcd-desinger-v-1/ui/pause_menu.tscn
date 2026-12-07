@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://cugnumlqoxjfc"]
 
 [ext_resource type="Script" uid="uid://sfue8s0k5brh" path="res://ui/scripts/pause_menu.gd" id="1_ejwgg"]
-[ext_resource type="Script" uid="uid://5iw3jt4ntpml" path="res://ui/settings_panel.gd" id="2_ejwgg"]
+[ext_resource type="Script" uid="uid://5iw3jt4ntpml" path="res://ui/scripts/settings_panel.gd" id="2_ejwgg"]
 
 [node name="PauseMenu" type="Control" unique_id=521711164]
 process_mode = 3
