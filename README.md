@@ -6,7 +6,7 @@ An interactive 2D Printed Circuit Board (PCB) and electronic schematic design si
 
 ## Download & Play
 
-You can download and see the instructions add:
+You can download and see the instructions add: https://github.com/kankern69-max/game-godot/releases/tag/v1.0.0
 
 ---
 
