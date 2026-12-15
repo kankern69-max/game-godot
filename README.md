@@ -1,6 +1,6 @@
 # PCB designer (Godot 4)
 
-An interactive 2D Printed Circuit Board (PCB) and electronic schematic design simulator built with **Godot 4**. Design circuits, route traces with a 45-degree directional A* pathfinder, switch seamlessly between PCB and Schematic views, and test real-time electrical behavior—including LED brightness scaling, capacitor charge/discharge curves, component burnout, and live multimeter probing.
+An interactive 2D Printed Circuit Board (PCB) and electronic schematic design simulator built with **Godot 4**. Design circuits, route traces with a 45-degree directional A* pathfinder, switch seamlessly between PCB and Schematic views, and test real-time electrical behavior including LED brightness scaling, capacitor charge/discharge curves, component burnout, and live multimeter probing.
 
 ---
 
